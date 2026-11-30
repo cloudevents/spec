@@ -379,7 +379,7 @@ CloudEvents `source` can carry several such streams.
 
 Publishers MUST derive shared values from the native writer and metadata
 configuration for the emitted message. For an agreed [Descriptor
-binding](descriptor.md#descriptor-profiles), they SHOULD store stream-constant
+binding](descriptor.md#descriptor-entry-classes), they SHOULD store stream-constant
 values in an `opcuawriter` entry. An `opcuawriter` entry carries its values
 inline and MUST omit `url`. When the entry supplies shared inputs, the
 Descriptor URL MUST identify a fixed version so that replay selects the

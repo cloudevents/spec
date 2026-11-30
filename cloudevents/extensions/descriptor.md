@@ -7,7 +7,7 @@ An HTTP `GET` at that URL returns a JSON document called a Descriptor.
 
 For example, a maintenance event can set `describedby` to
 `https://maintenance.example/pump7/versions/1`. The returned Descriptor links
-to the inspection service's xRegistry Endpoint Group:
+to the inspection service's [xRegistry Endpoint Group][Endpoint Group]:
 
 ```json
 {
@@ -19,9 +19,6 @@ to the inspection service's xRegistry Endpoint Group:
   }
 }
 ```
-
-A static HTTP server or an [xRegistry](https://xregistry.io) server can serve
-the document.
 
 ## Notational Conventions
 
@@ -43,13 +40,16 @@ additional members. Whitespace is for readability.
 ### describedby
 
 - Type: `URI`
-- Description: The URL of the Descriptor for this event.
+- Description: The URL of the Descriptor document for this event.
 - Constraints:
   - REQUIRED.
   - MUST be a non-empty absolute HTTP(S) URL without a fragment.
-  - The URL MUST support retrieval of the Descriptor by HTTP `GET`.
-    A successful response serving the Descriptor metadata MUST use
+  - The URL MUST support retrieval of the Descriptor document by HTTP `GET`.
+    A successful response serving the Descriptor document MUST use
     `Content-Type: application/json`.
+
+The hosting implementation is a publisher choice. A static HTTP server or an
+[xRegistry](https://xregistry.io) server can serve the document.
 
 ## Descriptor document
 
@@ -69,7 +69,10 @@ A Descriptor document MUST be a JSON object with the following structure.
 }
 ```
 
-Extensions MAY add members to the document and its entries.
+Extensions MAY add members to the top-level JSON object and to individual
+entries. Consumers SHOULD ignore extension members they do not recognize
+unless the applicable profile or deployment requires them to reject such
+members.
 
 For a published Descriptor version, the Publisher MUST keep its entries,
 inline fields, and linked representations stable for the intended use and
@@ -78,10 +81,10 @@ replay. Publish a new version when those inputs change.
 ### `bundleurl`
 
 OPTIONAL. An absolute, fragment-free HTTP(S) URL for retrieving a
-[bundle](#bundled-document) of this Descriptor document. A Descriptor MAY
-include `bundleurl` only if the server supports direct retrieval of that
-Descriptor's bundle. If a bundle includes `bundleurl`, the URL MUST point to
-the bundle itself.
+[bundle](#bundled-document) of this Descriptor document. An unbundled
+Descriptor document MAY include `bundleurl` only when the server supports
+direct bundle retrieval. A bundle MAY also include `bundleurl`, which MUST
+then identify the bundle's own retrieval URL.
 
 ### `entries`
 
@@ -101,13 +104,13 @@ additional members.
 REQUIRED. A string of 1 to 63 characters, inclusive. It identifies the kind
 of information the entry supplies and determines whether the entry links to
 a document or carries its information inline. Unless the class definition
-says otherwise, the same class MAY appear under different entry names.
+says otherwise, the same class MAY appear under multiple entry names.
 
 ##### `url`
 
-REQUIRED for entries that link to a document. The value MUST be an absolute,
-fragment-free HTTP(S) URL. Entries that supply only inline fields MUST omit
-`url`.
+OPTIONAL. When present, it MUST be an absolute, fragment-free HTTP(S) URL.
+Entries that link to a document MUST include it. Entries that supply only
+inline fields MUST omit it.
 
 ### Bundled document
 
@@ -120,9 +123,9 @@ later serves a different version.
 A bundle is an expanded view of a Descriptor. Each entry with a `url`
 MUST include a `document` member containing the linked document. This
 lets the Consumer retrieve the directly linked documents in one response.
-Inline-only entries and ordinary Descriptor metadata responses MUST omit
-`document`. The server MUST NOT automatically follow links from profile
-fields or from the linked documents.
+The `document` member MUST appear only in bundled entries that have a `url`.
+The server MUST NOT automatically follow links from profile fields or from the
+linked documents.
 
 The server MUST verify authorization and obtain the complete document for
 every linked entry before returning a successful bundle. If it cannot do so,
@@ -161,10 +164,11 @@ bytes.
 
 ##### `baseurl`
 
-REQUIRED when an allowed redirect changed the retrieval URL. The value MUST
-give the final URL. The entry's `url` stays unchanged. Consumers resolve
-format-specific relative links against `baseurl` when present, or the
-entry's `url` otherwise.
+REQUIRED when an allowed redirect changes the linked document's retrieval URL.
+`baseurl` MUST be the final retrieval URL. The entry's `url` stays unchanged.
+Consumers resolve relative links inside the embedded document against `baseurl`
+when present, or the entry's `url` otherwise. This preserves the resolution
+base the document would have after a direct fetch.
 
 ### JSON Schema
 
@@ -173,7 +177,7 @@ validation. Under `$defs`, use `metadata` for a Descriptor without embedded
 documents and `bundle` for a bundle. Schema validation does not replace URL
 or entry-specific checks.
 
-## Descriptor profiles
+## Descriptor entry classes
 
 A class definition specifies the representation that HTTP `GET` on an
 entry's `url` returns, or the fields the entry supplies inline. A profile
