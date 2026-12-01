@@ -195,10 +195,8 @@ which could be methods or properties:
 
 - **Formatters([Formatter](#formatter)):** Sets the possible formatters to be used when
 converting a [CloudEvent](#cloudevent) to/from a [CloudEventMapping](#cloudeventmapping) representation.
-- **Injectors([Injector](#injector)):** Sets the injectors which should be used to inject
-additional attributes into the CloudEvent.
-- **Verifiers([Verifier](#verifier)):** Sets the verification which should be done on the
-CloudEvent prior to FromCloudEvent or after ToCloudEvent on the formatter.
+- **Processors([Processor](#processor)):** Sets the processors which should be used to inject
+additional attributes into the CloudEvent or extract details of the event.
 - **DefaultContentType(string):** What content type should be used for encoding if none is provided
 - **Binder([Binder](#binder)):** Sets how metadata is represented within the [CloudEventMapping](#cloudeventmapping).
 
@@ -225,7 +223,7 @@ This performs the inverse of [Encode](#encode) which is to take a [CloudEventMap
 constructed using information from a transport and give the developer a
 [CloudEvent](#cloudevent) which they can use.
 
-This process involves [Debinding](#de-bind) the metadata to a generic representation,
+This process involves [De-binding](#de-bind) the metadata to a generic representation,
 and then using the configured formatter to produce a [CloudEvent](#cloudevent).
 
 Note that when decoding an event, the media type's type and subtype MUST be
@@ -259,7 +257,7 @@ support multiple formats ie json & protobuf.
 This will influence what attributes remain in the body & which one’s are transported
 as metadata.
 
-The formatter is to expose a readonly list of supported content types. 
+The formatter is to expose a readonly list of supported content types.
 
 ##### FromCloudEvent
 
@@ -309,42 +307,28 @@ the data access seems to work.
 The extension is to expose a readonly list of supported attributes
 [CloudEventAttribute](#cloudeventattribute).
 
-#### Injector
+#### Processor
 
-The injector is responsible for setting additional attribute values if the attribute
-is not already present.
+The processor is for checking that the cloud event is ready to be encoded or has been decoded correctly.
+This can mean that they following operations are performed:
 
-An injector will commonly be used alongside [Extensions](#extension).
+- setting additional attribute values if the attribute is not already present
+- verifying the payload
+- configuring instance using the value of an attribute
 
-Injectors must provide the following methods:
+A processor will commonly be used alongside [Extensions](#extension).
 
-- [Inject](#inject)
+Processors must provide the following methods:
 
-##### Inject
+- [Process](#process)
 
-Called as the first encoding step. 
+##### Process
 
-**Parameters:** event([CloudEvent](#cloudevent))
+Called prior to the encoding step or after the decoding step.
+
+**Parameters:** event([CloudEvent](#cloudevent)), operation(enum - encoding or decoding)
 
 **Returns:** [CloudEvent](#cloudevent)
-
-#### Verifier
-
-The verifier is responsible for providing additional verification of a cloudeve
-
-A verifier will commonly be used alongside [Extensions](#extension).
-
-Verifiers must provide the following methods:
-
-- [Verify](#verify)
-
-##### Verify
-
-Called as part of the encoding process just prior to the formatting step. 
-
-**Parameters:** [CloudEvent](#cloudevent)
-
-**Returns:** valid(boolean)
 
 ### Data
 
@@ -426,4 +410,3 @@ Undo it when done:
 | [WebSockets Structured](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/bindings/websockets-protocol-binding.md)                  | :x: |     | :x:  |     | :heavy_check_mark: |     |     |        | :x: | :x:  |
 | Proprietary Bindings                                                                                                                          |
 | [RocketMQ](https://github.com/apache/rocketmq-externals/blob/master/rocketmq-cloudevents-binding/rocketmq-transport-binding.md)               | :x: |     | :heavy_check_mark:  |     | :x: |     |     |        | :x: | :x:  |
-
