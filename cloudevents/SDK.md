@@ -225,7 +225,7 @@ This performs the inverse of [Encode](#encode) which is to take a [CloudEventMap
 constructed using information from a transport and give the developer a
 [CloudEvent](#cloudevent) which they can use.
 
-This process involves [Debinding](#debind) the metadata to a generic representation,
+This process involves [Debinding](#de-bind) the metadata to a generic representation,
 and then using the configured formatter to produce a [CloudEvent](#cloudevent).
 
 Note that when decoding an event, the media type's type and subtype MUST be
@@ -285,7 +285,7 @@ converted to/from a transport agnostic form.
 For instance http would use ie key-value collection for http headers or amqp would use
 a metadata object.
 
-#### Bind
+##### Bind
 
 Called as part of the encoding process.
 
