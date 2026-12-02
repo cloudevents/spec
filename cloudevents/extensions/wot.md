@@ -68,7 +68,7 @@ scope, type, and when it can be omitted.
 
 ### Event binding
 
-A `thingmodel` object MAY carry `type` to associate an event contract
+A `thingmodel` object MAY contain `type` to associate an event contract
 with a TM or one of its declarations. For a Consumer using this binding,
 the object's `type` MUST match the decoded event `type` exactly. If the
 rules for the event stream specify a name, only the named object can match.
@@ -80,11 +80,11 @@ declaration.
 ### planurl
 
 An object in `thingdescription` or `thingmodel` MAY include `planurl`, an
-absolute, fragment-free HTTP(S) URL for the projection plan that produced
-the view at `url`. The rules for the event stream define the plan's format.
-Consumers using the plan MUST verify that it produced the linked view.
-The resolved view remains valid when this OPTIONAL provenance is
-unavailable.
+absolute, fragment-free HTTP(S) URL for the WoT projection plan that
+produced the WoT view at `url`. The rules for the event stream define the
+plan's format. Consumers using the plan MUST verify that it produced the
+linked WoT view. The resolved WoT view remains valid when this OPTIONAL
+provenance is unavailable.
 
 The [WoT JSON Schema](wot.schema.json) validates the shapes of these
 properties when present. The Consumer MUST apply the selection rules to

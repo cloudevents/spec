@@ -11,7 +11,7 @@ keyframe and `subject` identifies its writer.
 When Consumers need metadata shared by a stream, the Producer can use
 [`describedby`](descriptor.md#describedby) to point to a Descriptor. This
 **Processing Descriptor** supplies shared inputs. For example, the
-`opcua` property can carry publisher and writer identity:
+`opcua` object can contain Publisher and DataSetWriter identifiers:
 
 ```json
 {
@@ -177,7 +177,7 @@ Both event attributes map unsigned [VersionTime][UA VersionTime] to
 CloudEvents `Integer` (`0` to `2147483647`, inclusive). Producers MUST
 preserve the value or report an encoding error, without truncation, wrap
 or signed reinterpretation. Descriptor metadata and applicable native
-payload representations can carry the full native range.
+payload representations can preserve the full native range.
 
 ### opcuastatus
 
@@ -369,10 +369,10 @@ Publishers MUST derive shared values from the native writer and metadata
 configuration for the emitted message. When the rules Producers and
 Consumers use for the event stream call for a Descriptor to supply writer
 metadata, Publishers SHOULD store stream-constant values in the `opcua`
-property. The property is a single JSON object that carries those values
-inline and MUST omit `url`. When `opcua`
-supplies shared inputs, the Descriptor URL MUST identify a fixed version
-so that replay selects the same inputs.
+property. The property is a single JSON object that contains those values
+inline and MUST omit `url`. When `opcua` supplies shared inputs, the
+Descriptor URL MUST identify a fixed version so that replay selects the
+same inputs.
 
 If `opcua` is absent, the Descriptor supplies no writer metadata.
 If present, its value MUST conform to the rules below.
