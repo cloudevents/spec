@@ -26,17 +26,14 @@ ce-time: 2026-10-29T12:00:00Z
 
 When Consumers need metadata shared by a stream, the Producer can use
 [`describedby`](descriptor.md#describedby) to point to a Descriptor. This
-**Processing Descriptor** supplies shared inputs. For example, an inline
-`opcuawriter` entry can carry publisher and writer identity:
+**Processing Descriptor** supplies shared inputs. For example, the
+`opcua` property can carry publisher and writer identity:
 
 ```json
 {
-  "entries": {
-    "writer": {
-      "class": "opcuawriter",
-      "opcuapublisherid": "UInt16:12",
-      "opcuadatasetwriterid": 17
-    }
+  "opcua": {
+    "opcuapublisherid": "UInt16:12",
+    "opcuadatasetwriterid": 17
   }
 }
 ```
@@ -104,16 +101,11 @@ or [Avro Schema](https://avro.apache.org/docs/1.11.1/specification/).
 `dataschema` identifies and versions that schema.
 
 A Processing Descriptor MAY supply the schema. The Consumer MUST use
-`dataschema` when present. Otherwise, when a Processing Descriptor is
-available, select its [schema entry][Schema Descriptor Profile] by the
-name in the publication profile. If the profile supplies no name, select
-the sole `schema` entry; zero entries means no schema, and multiple entries
-are ambiguous. A named entry that is missing or has the wrong class is
-invalid. Use the selected schema at its `url` or from its bundled
-`document`.
+`dataschema` when present. Otherwise, if the Processing Descriptor
+contains `schema`, use the schema at [`schema.url`][Descriptor Schema].
 
-The Consumer MUST report a missing REQUIRED schema. An ambiguous selection,
-invalid selector, unavailable schema or unsupported format MUST NOT cause
+The Consumer MUST report a missing REQUIRED schema. An invalid schema property,
+invalid selector, unavailable schema, or unsupported format MUST NOT cause
 fallback to another schema. If `dataschema` is present, the Consumer MUST
 still validate applicable Descriptor selectors and use `dataschema` as the
 sole schema input. Producers and Descriptor
@@ -247,7 +239,7 @@ report an error rather than omit it, wrap the value, or report it as _Good_.
 ## Publisher and Writer Metadata
 
 The following names identify the OPC UA Publisher and DataSetWriter
-when supplied as `source` query parameters or in an `opcuawriter` entry.
+when supplied as `source` query parameters or in `opcua`.
 The native envelope carries these values under their OPC UA field names.
 The [combined WoT mapping](#wot-mapping) defines when the identities are
 REQUIRED; in the OPC UA-only mapping these values are OPTIONAL.
@@ -371,36 +363,30 @@ This profile defines Descriptor fields for OPC UA Part 14 Publisher,
 DataSetWriter, DataSet and ConfigurationVersion metadata. A Processing
 Descriptor is OPTIONAL. The native envelope and event can also carry inputs.
 
-### Descriptor entry
+### Descriptor property
 
 A message stream here is a configured flow from one Publisher and
 DataSetWriter with a defined payload contract. A broker topic or a
 CloudEvents `source` can carry several such streams.
 
 Publishers MUST derive shared values from the native writer and metadata
-configuration for the emitted message. For an agreed [Descriptor
-binding](descriptor.md#descriptor-entry-classes), they SHOULD store stream-constant
-values in an `opcuawriter` entry. An `opcuawriter` entry carries its values
-inline and MUST omit `url`. When the entry supplies shared inputs, the
-Descriptor URL MUST identify a fixed version so that replay selects the
-same inputs.
+configuration for the emitted message. When the publication profile uses
+a Descriptor for writer metadata, Publishers SHOULD store stream-constant
+values in the `opcua` property. The property is a single JSON object
+that carries those values inline and MUST omit `url`. When `opcua`
+supplies shared inputs, the Descriptor URL MUST identify a fixed version
+so that replay selects the same inputs.
 
-A publication profile is the agreed set of rules for interpreting the event.
-Use the `opcuawriter` entry named by the publication profile, or the unique
-entry of that class if the profile supplies no name. With no name and no
-entry, writer metadata is absent from the Descriptor. A Consumer MUST
-report a missing or wrong-class named entry or an ambiguous selection and
-MUST take Descriptor writer metadata from the selected entry alone.
+If `opcua` is absent, the Descriptor supplies no writer metadata.
+If present, its value MUST conform to the rules below.
 
 ### Shared Stream Metadata in a Descriptor
 
-Each member in the following table is OPTIONAL in the entry. The binding
-determines which values the event needs. Supply these fields inside the
-entry. Report invalid metadata for supplied values that violate this
-profile, including null values. Interpret the fields as JSON members of
-the entry under their declared types.
+Each member in the following table is OPTIONAL in `opcua`. The binding
+determines which values the event needs. Report invalid metadata for supplied
+values that violate this profile, including null values.
 
-| Member of an `opcuawriter` entry | JSON representation | Meaning and conditions |
+| Member of `opcua` | JSON representation | Meaning and conditions |
 | --- | --- | --- |
 | `opcuapublisherid` | String | The stream's typed native PublisherId, under the rules in [Publisher and Writer Metadata](#publisher-and-writer-metadata). |
 | `opcuadatasetwriterid` | Integer, `1` to `65535` | The stream's native DataSetWriterId, when used. |
@@ -424,7 +410,7 @@ MinorVersion update rules independently of Descriptor versioning.
 
 When `dataschema` or the Descriptor supplies a schema, Producers MUST NOT
 include metadata-version values in CloudEvents context attributes or the
-`opcuawriter` entry. Native fields retained in `data` are unaffected.
+`opcua` property. Native fields retained in `data` are unaffected.
 
 #### DataSet name
 
@@ -484,8 +470,9 @@ serialization or generated schema MUST preserve those same values, or report
 an encoding error. For example, use an Avro type wide enough to preserve
 the full UInt32 range.
 
-The [OPC UA entry schema](opcua.schema.json) checks entry shape. Verify
-PublisherId encoding, ranges, and the event context under the rules above.
+The [OPC UA JSON Schema](opcua.schema.json) checks `opcua` when
+present. Verify PublisherId encoding, ranges, and the event context under
+the rules above.
 
 ## WoT mapping
 
@@ -502,7 +489,7 @@ precedence over the corresponding OPC UA-only mappings:
   [`opcuamessagetype`](#opcuamessagetype) rules.
 - The native PublisherId and at least one of DataSetWriterId and
   DataSetWriterName are REQUIRED. Supply each value in the envelope, a
-  `source` query parameter, or the selected `opcuawriter` entry, under
+  `source` query parameter, or the Descriptor's `opcua` property, under
   [Publisher and Writer Metadata](#publisher-and-writer-metadata).
 - Use [`opcuasequence`](#opcuasequence) for the native `SequenceNumber`.
   If the Producer also supplies CloudEvents `sequence`, it MUST satisfy
@@ -742,34 +729,29 @@ opcuasequence: 4294967295
 -----------------------------------------------
 ```
 
-The referenced Descriptor version contains these entries:
+The referenced Descriptor version contains these properties:
 
 ```json
 {
-  "entries": {
+  "thingdescription": {
     "pump7": {
-      "class": "thingdescription",
-      "url": "https://registry.example/thingdescriptiongroups/factory/thingdescriptions/pump7/versions/3.0.0",
+      "url": "https://devices.example/pump7/td.json",
       "affordanceselector": "/properties/processData"
-    },
-    "payload": {
-      "class": "schema",
-      "url": "https://schemas.example/pump-process-data/versions/3"
-    },
-    "writer": {
-      "class": "opcuawriter",
-      "opcuapublisherid": "UInt16:12",
-      "opcuadatasetwriterid": 17,
-      "opcuadatasetwritername": "pump7-process",
-      "opcuadatasetname": "PumpProcessData"
     }
+  },
+  "schema": {
+    "url": "https://schemas.example/pump-process-data/versions/3"
+  },
+  "opcua": {
+    "opcuapublisherid": "UInt16:12",
+    "opcuadatasetwriterid": 17
   }
 }
 ```
 
-The Consumer selects `/properties/processData` from the TD entry and
-reads the schema and native identity from the `payload` and `writer`
-entries. The event's `subject` is available for filtering.
+The Consumer selects `/properties/processData` from the linked TD. It
+retrieves the payload schema at `schema.url` and reads the native identity
+from `opcua`. The event's `subject` is available for filtering.
 
 #### WoT telemetry with a retained NetworkMessage envelope
 
@@ -780,9 +762,9 @@ PublisherId `UInt16:12` as the string `"12"`.
 
 `describedby` selects the [WoT example Descriptor](wot.md#web-of-things)
 for the Thing and affordance. `dataschema` takes precedence over that
-Descriptor's schema entry and identifies the envelope's schema. The event
-type uses revision `v2` because retaining the envelope changes the payload
-contract.
+Descriptor's `schema` property and identifies the envelope's schema. The
+event type uses revision `v2` because retaining the envelope changes the
+payload contract.
 
 ```text
 ------------------ PUBLISH -------------------
@@ -829,7 +811,6 @@ retained DataSetMessage header supplies the native `MessageType`.
 
 ## Descriptor Retrieval Security
 
-Follow the [Descriptor Reference security and caching rules](descriptor.md#security-considerations).
 A Consumer MUST establish trust in the Descriptor before using it as OPC UA
 metadata. Publisher authentication and authorization to access the TD or
 schema depend on checks independent of the writer metadata.
@@ -843,4 +824,4 @@ schema depend on checks independent of the writer metadata.
 [UA VersionTime]: https://reference.opcfoundation.org/specs/OPC-10000-4/v1.05.07/7.43
 [UA ConfigurationVersion]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.3.2.6
 [URI]: https://www.rfc-editor.org/rfc/rfc3986
-[Schema Descriptor Profile]: descriptor.md#schema
+[Descriptor Schema]: descriptor.md#schema

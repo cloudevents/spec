@@ -27,28 +27,26 @@ of Pump 7:
 
 An HTTP `GET` of `describedby` returns the following Descriptor. The
 Consumer resolves the TD at `url` and evaluates `affordanceselector` in it.
-The `payload` entry supplies the schema for the object in `data`.
+The `schema` property links to the schema for the object in `data`.
 
 ```json
 {
-  "entries": {
+  "thingdescription": {
     "pump7": {
-      "class": "thingdescription",
       "url": "https://devices.example/pump7/td.json",
       "affordanceselector": "/properties/processData"
-    },
-    "payload": {
-      "class": "schema",
-      "url": "https://schemas.example/pump-process-data/versions/3"
     }
+  },
+  "schema": {
+    "url": "https://schemas.example/pump-process-data/versions/3"
   }
 }
 ```
 
 A *publication profile* is the set of rules, agreed by specification or
 configuration, that tells Producers and Consumers how to interpret the
-event. It can name an entry when a Descriptor contains several entries
-of the same class. The example uses the only TD entry.
+event. It can select a TD by name when a Descriptor links to several.
+The example uses the only TD.
 
 ## Notational Conventions
 
@@ -65,35 +63,37 @@ when the event uses this profile and meets the stated conditions.
 
 [`describedby`](descriptor.md#describedby) is REQUIRED for this profile.
 The Consumer MUST use the Descriptor at that URL as the sole source of
-Descriptor entries for the event. The publication profile selects the TD
-entry by name or, if it supplies no name, by the unique `thingdescription`
-entry. A named entry MUST exist and have class `thingdescription`. With
-no name, exactly one entry of that class is REQUIRED.
+Descriptor properties for the event. The Consumer MUST select the named
+object in `thingdescription` if the publication profile supplies a name.
+Otherwise, `thingdescription` MUST contain exactly one object, which the
+Consumer selects.
 
-Use the selected TD at its `url` or from its bundled `document`. Apply
-the entry's [affordance selector](#affordanceselector) to identify the
-Thing or affordance. The Publisher MUST make the selected TD available
-before configuring Producers to use the Descriptor and SHOULD link to a
-specific TD version.
+Retrieve the selected TD from its `url`. Apply the selected object's
+[affordance selector](#affordanceselector) to identify the Thing or
+affordance. The Publisher MUST make the selected TD available before
+configuring Producers to use the Descriptor and SHOULD link to a specific
+TD version.
 
 Correlation fails if `describedby` is missing or invalid, the URL does not
 yield a valid Descriptor, or the Consumer cannot select the TD entry or
 resolve its TD or selector. The Consumer MUST report the failure and MAY
 retain or forward the uncorrelated event.
 
-## WoT Descriptor entries
+## WoT Descriptor properties
 
-A TD entry has class `thingdescription`. A [Thing Model][TM] (TM) defines
-a reusable model for Things; a TM entry has class `thingmodel`. Both
-classes MUST link to the resolved document itself at `url`. For example,
-with xRegistry, use the document-view URL. The
-[Descriptor rules](descriptor.md#entries) define the entry names.
+`thingdescription` is a map of names to objects that link to TDs.
+A [Thing Model][TM] (TM) defines a reusable model for Things;
+`thingmodel` is a map of names to objects that link to TMs. Names are
+local to each map and match exactly. Each object has a REQUIRED `url`, an
+absolute, fragment-free HTTP(S) URL of the resolved document itself.
+For example, with xRegistry, use the document-view URL.
 
 ### affordanceselector
 
-A TD entry MAY include `affordanceselector` to select an affordance.
-Omission selects the whole Thing. In a TM entry, this member selects a
-model declaration; omission selects no individual declaration.
+An object in `thingdescription` MAY include `affordanceselector` to select
+an affordance. Omission selects the whole Thing. In `thingmodel`, this
+member selects a model declaration; omission selects no individual
+declaration.
 
 When present, the member MUST be a plain [RFC 6901][JSON Pointer] string
 of the form `/properties/<name>`, `/actions/<name>`, or `/events/<name>`.
@@ -105,24 +105,27 @@ their scope, type, and omission rules.
 
 ### Event binding
 
-A TM entry MAY carry `type` to associate an event contract with a TM or
-one of its declarations. For a Consumer using this binding, the entry's
-`type` MUST match the decoded event `type` exactly. If the publication
-profile names a TM entry, only that entry can match. Otherwise, exactly
-one match is REQUIRED. The Consumer MUST report missing, ambiguous, or
-invalid bindings and unavailable TMs. The concrete TD path and the TM
-declaration path can differ; derivation uses the model declaration.
+A `thingmodel` object MAY carry `type` to associate an event contract
+with a TM or one of its declarations. For a Consumer using this binding,
+the object's `type` MUST match the decoded event `type` exactly. If the
+publication profile supplies a name, only the named object can match.
+Otherwise, exactly one match is REQUIRED. The Consumer MUST report
+missing, ambiguous, or invalid bindings and unavailable TMs. The concrete
+TD path and the TM declaration path can differ; derivation uses the model
+declaration.
 
 ### planurl
 
-A TD or TM entry MAY include `planurl`, an absolute, fragment-free
-HTTP(S) URL for the projection plan that produced the view at `url`.
-The publication profile defines the plan's format. Consumers using the
-plan MUST verify that it produced the linked view. The resolved view
-remains valid when this OPTIONAL provenance is unavailable.
+An object in `thingdescription` or `thingmodel` MAY include `planurl`, an
+absolute, fragment-free HTTP(S) URL for the projection plan that produced
+the view at `url`. The publication profile defines the plan's format.
+Consumers using the plan MUST verify that it produced the linked view.
+The resolved view remains valid when this OPTIONAL provenance is
+unavailable.
 
-The [WoT entry schema](wot.schema.json) checks entry shape. Apply the
-selection rules to check the linked document and selector target.
+The [WoT JSON Schema](wot.schema.json) checks the shapes of these properties
+when present. Apply the selection rules to check the linked document and
+selector target.
 
 ## Mapping Core Context Attributes
 
@@ -142,7 +145,7 @@ the Descriptor for that entity, using the exact string without
 normalization. A Consumer MAY use that value to look up the entity
 Descriptor where lookup is supported. This is independent of Description
 Selection: only the Descriptor at `describedby` supplies Descriptor
-entries for interpreting the event.
+properties for interpreting the event.
 
 ### subject
 
@@ -168,7 +171,7 @@ from a governing TM and, for an affordance event, the corresponding
 model-affordance path. When composition or derivation leaves the mapping
 ambiguous, the publication configuration MUST select it explicitly.
 A Producer MUST NOT infer the mapping solely from matching names or select
-the first TM link.
+a TM link by position.
 
 For an eligible HTTPS TM identifier, derive the type as follows:
 
@@ -223,19 +226,15 @@ determines whether an external payload schema is REQUIRED.
 
 If `dataschema` is present, the Consumer MUST use it as the sole schema
 input and still validate applicable Descriptor selectors. Otherwise,
-select the Descriptor's [schema entry][Schema Descriptor Profile] by the
-name in the publication profile. If the profile supplies no name, select
-the sole `schema` entry; zero entries means no schema, and multiple entries
-are ambiguous. A named entry that is missing or has the wrong class is
-invalid. Use the selected schema at its `url` or from its bundled
-`document`.
+use the schema at the Descriptor's [`schema.url`][Descriptor Schema] when
+`schema` is present.
 
 Producers and Descriptor publishers SHOULD supply one schema source or
 identify the same schema in both. Producers SHOULD omit `dataschema`
 when the Descriptor supplies the schema.
 
-The Consumer MUST report a missing REQUIRED schema. An ambiguous
-selection, invalid selector, unavailable schema, or unsupported format
+The Consumer MUST report a missing REQUIRED schema. An invalid schema
+property, invalid selector, unavailable schema, or unsupported format
 MUST NOT cause fallback to another schema. The selected schema MUST
 describe the actual payload, including its encoding and envelope. For
 example, a TD URL belongs in `dataschema` only when it identifies the
@@ -247,20 +246,19 @@ independently of the TD version.
 
 To report the pump's aggregate state, the Producer uses
 `com.example.models.tm.pump.v1` as `type` and points `describedby` to a
-Descriptor whose TD entry omits `affordanceselector`. The schema entry
-describes the aggregate object, including both `processData` and `running`.
+Descriptor whose TD object omits `affordanceselector`. The `schema` property
+links to the schema for the aggregate object, including both `processData`
+and `running`.
 
 ```json
 {
-  "entries": {
+  "thingdescription": {
     "pump7": {
-      "class": "thingdescription",
       "url": "https://devices.example/pump7/td.json"
-    },
-    "payload": {
-      "class": "schema",
-      "url": "https://schemas.example/pump-state/versions/3"
     }
+  },
+  "schema": {
+    "url": "https://schemas.example/pump-state/versions/3"
   }
 }
 ```
@@ -273,9 +271,8 @@ sequence counters, and writer identities.
 
 ## Security Considerations
 
-Apply the [Descriptor Reference security rules](descriptor.md#security-considerations)
-to the Descriptor and its linked documents. Treat context attributes as
-Producer-supplied values unless another mechanism authenticates them.
+Treat context attributes as Producer-supplied values unless another
+mechanism authenticates them.
 Establish trust and access independently for each document, its model
 lineage, and its dependencies. Correlating an event with an affordance
 does not authorize invoking it.
@@ -283,4 +280,4 @@ does not authorize invoking it.
 [TD]: https://www.w3.org/TR/wot-thing-description11/
 [TM]: https://www.w3.org/TR/wot-thing-description11/#thing-model
 [JSON Pointer]: https://www.rfc-editor.org/rfc/rfc6901
-[Schema Descriptor Profile]: descriptor.md#schema
+[Descriptor Schema]: descriptor.md#schema

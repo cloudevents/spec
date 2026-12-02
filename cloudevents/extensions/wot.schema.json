@@ -1,30 +1,38 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "CloudEvents WoT Descriptor entry",
-  "oneOf": [
-    { "$ref": "#/$defs/thingdescription" },
-    { "$ref": "#/$defs/thingmodel" }
-  ],
+  "title": "CloudEvents WoT Descriptor properties",
+  "type": "object",
+  "properties": {
+    "thingdescription": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/descriptionLink" }
+    },
+    "thingmodel": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/modelLink" }
+    }
+  },
   "$defs": {
-    "wotEntry": {
-      "$ref": "descriptor.schema.json#/$defs/entry",
+    "httpUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://(?:[^/?#@\\s]*@)?(?:\\[[^\\]\\s/?#]+\\]|[^\\[\\]:@/?#\\s]+)(?::[0-9]*)?(?:[/?][^#\\s]*)?(?![\\s\\S])"
+    },
+    "descriptionLink": {
+      "type": "object",
       "required": ["url"],
       "properties": {
-        "planurl": { "$ref": "descriptor.schema.json#/$defs/httpUrl" },
+        "url": { "$ref": "#/$defs/httpUrl" },
+        "planurl": { "$ref": "#/$defs/httpUrl" },
         "affordanceselector": {
           "type": "string",
           "pattern": "^/(?:properties|actions|events)/(?:[^~/]|~[01])+(?![\\s\\S])"
         }
       }
     },
-    "thingdescription": {
-      "$ref": "#/$defs/wotEntry",
-      "properties": { "class": { "const": "thingdescription" } }
-    },
-    "thingmodel": {
-      "$ref": "#/$defs/wotEntry",
+    "modelLink": {
+      "$ref": "#/$defs/descriptionLink",
       "properties": {
-        "class": { "const": "thingmodel" },
         "type": {
           "type": "string",
           "pattern": "^(?:[A-Za-z_][A-Za-z0-9_]*\\.)*v[1-9][0-9]*(?![\\s\\S])"
