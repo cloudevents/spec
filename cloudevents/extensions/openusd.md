@@ -48,11 +48,12 @@ has a REQUIRED `url`, an absolute, fragment-free HTTP(S) URL of the
 OpenUSD asset itself.
 
 A publication profile is the agreed set of rules for using the Descriptor.
-It MAY name several assets in `usdasset`. Use the exact names specified
-by the profile. If the profile needs one asset and supplies no name, the
-Consumer MUST select the sole object in the map. The Consumer MUST report
-a missing, invalid, ambiguous, or unavailable asset when needed. It
-MUST NOT infer a selection from `subject`, a filename, or map order.
+It MAY name several assets in `usdasset`. The Consumer MUST use the exact
+names specified by the profile. The Consumer MUST select the sole object
+in the map if the profile needs one asset and supplies no name. The
+Consumer MUST report a missing, invalid, ambiguous, or unavailable asset
+when needed. It MUST NOT infer a selection from `subject`, a filename, or
+map order.
 
 ### primpath
 
@@ -63,9 +64,9 @@ MUST NOT infer a selection from `subject`, a filename, or map order.
   with that prim and anchors any field mappings.
 - Constraints:
   - OPTIONAL. Omission selects the asset as a whole.
-  - If present, MUST identify an existing prim in that stage. Null, empty,
-    root (`/`), relative, and property paths are invalid, as are paths
-    containing variant selections.
+  - The Publisher MUST identify an existing prim in that stage when it
+    provides `primpath`. Null, empty, root (`/`), relative, and property
+    paths are invalid, as are paths containing variant selections.
   - The Consumer MUST resolve the value as an OpenUSD path. If resolution
     fails, it MUST report the failure and leave the prim unselected.
 
@@ -85,11 +86,11 @@ string members:
 | `field` | A non-empty [RFC 6901 JSON Pointer][JSON Pointer] in string form, rooted at CloudEvents `data`. |
 | `prim` | A relative OpenUSD prim path to an existing descendant of the anchor. Absolute paths, parent traversal (`..`), property paths, and paths containing variant selections are invalid. |
 
-Duplicate `field` pointers are invalid. Apply each mapping independently
-of its position in the array. If an event omits a field, skip its mapping
-for that event and leave any prior value unchanged. The Consumer MUST
-report an invalid mapping or an unresolved explicit prim target and leave
-that field unmapped.
+Duplicate `field` pointers are invalid. The Consumer MUST apply each
+mapping independently of its position in the array. The Consumer MUST
+skip the mapping for a field the event omits and leave any prior value
+unchanged. The Consumer MUST report an invalid mapping or an unresolved
+explicit prim target and leave that field unmapped.
 
 The OPTIONAL string `fieldmode` accepts only `"byname"`. In this mode,
 the Consumer matches each top-level member of a JSON object in `data` to a
@@ -98,12 +99,13 @@ that field takes precedence. When `fieldmode` is omitted, only explicit
 mappings apply. Fields with neither kind of match stay unmapped.
 
 Mapping an OpenUSD prim to a WoT affordance is outside the scope of this
-extension. Resolve asset dependencies under OpenUSD rules.
+extension. The Consumer MUST resolve asset dependencies under OpenUSD
+rules.
 
 The [OpenUSD JSON Schema](openusd.schema.json) checks the `usdasset`
 property when present.
-Consumers using the entry verify path syntax, targets, and pointer
-uniqueness under the rules above.
+The Consumer MUST verify path syntax, targets, and pointer uniqueness
+under the rules above.
 
 ### Consistency with OPC 12000 attribute targets
 
@@ -193,8 +195,8 @@ Each `primpath` resolves in the stage composed from its own asset.
 
 ## Security Considerations
 
-Authorize access to the asset and each dependency separately, and apply
-resource limits during resolution.
+The Consumer MUST authorize access to the asset and each dependency
+separately and apply resource limits during resolution.
 
 [Prim Path]: https://openusd.org/release/api/class_sdf_path.html
 [JSON Pointer]: https://www.rfc-editor.org/rfc/rfc6901

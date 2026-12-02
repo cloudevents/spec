@@ -1,52 +1,13 @@
 # Web of Things
 
 A Consumer can use a pump's [Web of Things][TD] (WoT) Thing Description
-(TD) to identify the property that a telemetry event reports. The event's
+(TD) to identify the source and context of an event. The event's
 [`describedby`](descriptor.md#describedby) URL points to a
-[Descriptor](descriptor.md) that links to the TD and can identify an
+[Descriptor](descriptor.md) that links to a TD and can identify an
 interaction in it, called an *affordance*.
 
-For example, this event reports a reading from the `processData` property
-of Pump 7:
-
-```json
-{
-  "specversion": "1.0",
-  "id": "sample-4711",
-  "source": "urn:example:actor:telemetry-service",
-  "type": "com.example.models.tm.pump.properties.processData.v1",
-  "subject": "pump7",
-  "describedby": "https://devices.example/pump7/descriptors/process-data.json",
-  "datacontenttype": "application/json",
-  "data": {
-    "Speed": 1500,
-    "Pressure": 4.5
-  }
-}
-```
-
-An HTTP `GET` of `describedby` returns the following Descriptor. The
-Consumer resolves the TD at `url` and evaluates `affordanceselector` in it.
-The `schema` property links to the schema for the object in `data`.
-
-```json
-{
-  "thingdescription": {
-    "pump7": {
-      "url": "https://devices.example/pump7/td.json",
-      "affordanceselector": "/properties/processData"
-    }
-  },
-  "schema": {
-    "url": "https://schemas.example/pump-process-data/versions/3"
-  }
-}
-```
-
-A *publication profile* is the set of rules, agreed by specification or
-configuration, that tells Producers and Consumers how to interpret the
-event. It can select a TD by name when a Descriptor links to several.
-The example uses the only TD.
+The [pump telemetry example](#pump-telemetry-example) shows how a Descriptor
+selects the `processData` property of Pump 7.
 
 ## Notational Conventions
 
@@ -68,11 +29,11 @@ object in `thingdescription` if the publication profile supplies a name.
 Otherwise, `thingdescription` MUST contain exactly one object, which the
 Consumer selects.
 
-Retrieve the selected TD from its `url`. Apply the selected object's
-[affordance selector](#affordanceselector) to identify the Thing or
-affordance. The Publisher MUST make the selected TD available before
-configuring Producers to use the Descriptor and SHOULD link to a specific
-TD version.
+The Consumer retrieves the selected TD from its `url` and apply the
+selected object's [affordance selector](#affordanceselector), if present,
+to identify the affordance. The Publisher MUST make the selected TD
+available before configuring Producers to use the Descriptor and SHOULD
+link to a specific TD version.
 
 Correlation fails if `describedby` is missing or invalid, the URL does not
 yield a valid Descriptor, or the Consumer cannot select the TD entry or
@@ -86,7 +47,8 @@ A [Thing Model][TM] (TM) defines a reusable model for Things;
 `thingmodel` is a map of names to objects that link to TMs. Names are
 local to each map and match exactly. Each object has a REQUIRED `url`, an
 absolute, fragment-free HTTP(S) URL of the resolved document itself.
-For example, with xRegistry, use the document-view URL.
+For example, a Publisher linking to a document in xRegistry supplies the
+document-view URL.
 
 ### affordanceselector
 
@@ -99,9 +61,9 @@ When present, the member MUST be a plain [RFC 6901][JSON Pointer] string
 of the form `/properties/<name>`, `/actions/<name>`, or `/events/<name>`.
 It MUST identify an existing affordance or declaration in the linked
 document. The Consumer MUST apply only RFC 6901 string-form decoding.
-Null, empty, root, and more deeply nested selectors are invalid. Put
-profile-defined annotations beside the selector; their profile defines
-their scope, type, and omission rules.
+Null, empty, root, and more deeply nested selectors are invalid.
+The Publisher MUST place profile-defined annotations beside the selector.
+The profile defines their scope, type, and omission rules.
 
 ### Event binding
 
@@ -123,9 +85,9 @@ Consumers using the plan MUST verify that it produced the linked view.
 The resolved view remains valid when this OPTIONAL provenance is
 unavailable.
 
-The [WoT JSON Schema](wot.schema.json) checks the shapes of these properties
-when present. Apply the selection rules to check the linked document and
-selector target.
+The [WoT JSON Schema](wot.schema.json) validates the shapes of these
+properties when present. The Consumer MUST apply the selection rules to
+check the linked document and selector target.
 
 ## Mapping Core Context Attributes
 
@@ -173,17 +135,20 @@ ambiguous, the publication configuration MUST select it explicitly.
 A Producer MUST NOT infer the mapping solely from matching names or select
 a TM link by position.
 
-For an eligible HTTPS TM identifier, derive the type as follows:
+The Producer MUST follow these steps when deriving the type from an
+eligible HTTPS TM identifier:
 
-1. Require an ASCII DNS hostname without empty labels or a trailing root dot.
-   The identifier cannot contain user information, a port, a query, or a
-   fragment for this derivation.
-2. Lowercase the hostname, reverse its labels, and join them with dots.
-3. Append the TM identifier's path, replacing each `/` with `.`.
-4. For an affordance event, append the model-affordance JSON Pointer path.
-   Decode its [RFC 6901][JSON Pointer] token escaping, then replace each `/`
+1. The Producer MUST use an identifier with an ASCII DNS hostname
+   without empty labels or a trailing root dot. The identifier cannot
+   contain user information, a port, a query, or a fragment.
+2. The Producer MUST lowercase the hostname, reverse its labels, and
+   join them with dots.
+3. The Producer MUST append the TM identifier's path, replacing each `/`
    with `.`.
-5. Append the event-contract revision as the final segment.
+4. The Producer MUST append the model-affordance JSON Pointer path for
+   an affordance event. The Producer MUST decode its [RFC 6901][JSON Pointer]
+   token escaping before replacing each `/` with `.`.
+5. The Producer MUST append the event-contract revision as the final segment.
 
 For example, TM `https://models.example.com/tm/pump` and model affordance
 `/properties/processData` with event-contract revision 1 produce:
@@ -192,9 +157,9 @@ For example, TM `https://models.example.com/tm/pump` and model affordance
 com.example.models.tm.pump.properties.processData.v1
 ```
 
-For a whole-Thing event, use the TM-derived type without an affordance path,
-then append the revision. The publication profile defines how interaction
-data is aggregated into the payload.
+The Producer MUST omit the affordance path from the TM-derived type for
+a whole-Thing event. The publication profile defines how interaction data
+is aggregated into the payload.
 
 The publication profile MUST assign the same revision to the same event
 contract. A Producer MUST use a new revision when the contract changes,
@@ -214,8 +179,7 @@ change the payload contract.
 The Producer MUST configure a valid complete type when the derivation is
 unavailable, produces an invalid symbol, or collides with a different
 event contract in the Producer's type namespace. For example,
-`/tm/pump.v1` and `/tm/pump/v1` produce the same suffix. Disambiguate
-such contracts by configuration.
+`/tm/pump.v1` and `/tm/pump/v1` produce the same suffix.
 
 ### dataschema and datacontenttype
 
@@ -224,10 +188,10 @@ Core [`dataschema`](../spec.md#dataschema) and
 media type of `data`. The publication profile or protocol binding
 determines whether an external payload schema is REQUIRED.
 
-If `dataschema` is present, the Consumer MUST use it as the sole schema
-input and still validate applicable Descriptor selectors. Otherwise,
-use the schema at the Descriptor's [`schema.url`][Descriptor Schema] when
-`schema` is present.
+The Consumer MUST use `dataschema` as the sole schema input when present
+and MUST still validate applicable Descriptor selectors. Otherwise, the
+Consumer MUST use the schema at the Descriptor's
+[`schema.url`][Descriptor Schema] when `schema` is present.
 
 Producers and Descriptor publishers SHOULD supply one schema source or
 identify the same schema in both. Producers SHOULD omit `dataschema`
@@ -241,6 +205,44 @@ example, a TD URL belongs in `dataschema` only when it identifies the
 schema for `data` itself. The profile or binding maps an affordance's
 DataSchema to the wire payload and can require a specific schema version
 independently of the TD version.
+
+## Pump telemetry example
+
+This event reports a reading from the `processData` property of Pump 7:
+
+```json
+{
+  "specversion": "1.0",
+  "id": "sample-4711",
+  "source": "urn:example:actor:telemetry-service",
+  "type": "com.example.models.tm.pump.properties.processData.v1",
+  "subject": "pump7",
+  "describedby": "https://devices.example/pump7/descriptors/process-data.json",
+  "datacontenttype": "application/json",
+  "data": {
+    "Speed": 1500,
+    "Pressure": 4.5
+  }
+}
+```
+
+An HTTP `GET` of `describedby` returns the following Descriptor. The
+Consumer resolves the only TD at `url` and evaluates `affordanceselector`
+in it. The `schema` property links to the schema for the object in `data`.
+
+```json
+{
+  "thingdescription": {
+    "pump7": {
+      "url": "https://devices.example/pump7/td.json",
+      "affordanceselector": "/properties/processData"
+    }
+  },
+  "schema": {
+    "url": "https://schemas.example/pump-process-data/versions/3"
+  }
+}
+```
 
 ## Whole-Thing example
 
@@ -271,11 +273,11 @@ sequence counters, and writer identities.
 
 ## Security Considerations
 
-Treat context attributes as Producer-supplied values unless another
-mechanism authenticates them.
-Establish trust and access independently for each document, its model
-lineage, and its dependencies. Correlating an event with an affordance
-does not authorize invoking it.
+The Consumer MUST treat context attributes as Producer-supplied values
+unless another mechanism authenticates them. The Consumer MUST establish
+trust and access independently for each document, its model lineage, and
+its dependencies. Correlating an event with an affordance does not
+authorize invoking it.
 
 [TD]: https://www.w3.org/TR/wot-thing-description11/
 [TM]: https://www.w3.org/TR/wot-thing-description11/#thing-model

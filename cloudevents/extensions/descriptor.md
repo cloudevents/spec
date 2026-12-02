@@ -25,8 +25,9 @@ uses this extension.
 - Type: `URI`
 - Description: The URL of the Descriptor document for this event.
 - Constraints:
-  - REQUIRED.
-  - MUST be a non-empty absolute HTTP(S) URL without a fragment.
+  - The Producer MUST include `describedby` when using this extension.
+  - The Producer MUST supply a non-empty absolute HTTP(S) URL without a
+    fragment.
   - The URL MUST support retrieval of the Descriptor document by HTTP `GET`.
     A successful response serving the Descriptor document MUST use
     `Content-Type: application/json`.
@@ -91,9 +92,6 @@ Each alias MUST be an object with exactly two string members:
 
 Two identifiers match only if both strings match exactly. Consumers MUST
 NOT normalize either string, including by changing case or percent-encoding.
-Aliases do not replace the xRegistry `entityid` metadata when it is present
-or change Descriptor selection through `describedby`. Consumers MUST NOT
-use an alias to establish authorization or ownership.
 
 ## Examples
 
