@@ -366,10 +366,11 @@ DataSetWriter with a defined payload contract. A broker topic or a
 CloudEvents `source` can carry several such streams.
 
 Publishers MUST derive shared values from the native writer and metadata
-configuration for the emitted message. When the publication profile uses
-a Descriptor for writer metadata, Publishers SHOULD store stream-constant
-values in the `opcua` property. The property is a single JSON object
-that carries those values inline and MUST omit `url`. When `opcua`
+configuration for the emitted message. When the rules Producers and
+Consumers use for the event stream call for a Descriptor to supply writer
+metadata, Publishers SHOULD store stream-constant values in the `opcua`
+property. The property is a single JSON object that carries those values
+inline and MUST omit `url`. When `opcua`
 supplies shared inputs, the Descriptor URL MUST identify a fixed version
 so that replay selects the same inputs.
 

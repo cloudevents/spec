@@ -25,9 +25,9 @@ when the event uses this profile and meets the stated conditions.
 [`describedby`](descriptor.md#describedby) is REQUIRED for this profile.
 The Consumer MUST use the Descriptor at that URL as the sole source of
 Descriptor properties for the event. The Consumer MUST select the named
-object in `thingdescription` if the publication profile supplies a name.
-Otherwise, `thingdescription` MUST contain exactly one object, which the
-Consumer selects.
+object in `thingdescription` if the rules Producers and Consumers use for
+the event stream specify a name. Otherwise, `thingdescription` MUST contain
+exactly one object, which the Consumer selects.
 
 The Consumer retrieves the selected TD from its `url` and apply the
 selected object's [affordance selector](#affordanceselector), if present,
@@ -62,15 +62,16 @@ of the form `/properties/<name>`, `/actions/<name>`, or `/events/<name>`.
 It MUST identify an existing affordance or declaration in the linked
 document. The Consumer MUST apply only RFC 6901 string-form decoding.
 Null, empty, root, and more deeply nested selectors are invalid.
-The Publisher MUST place profile-defined annotations beside the selector.
-The profile defines their scope, type, and omission rules.
+The Publisher MUST place any annotations defined for the event stream
+beside the selector. The rules for the stream define each annotation's
+scope, type, and when it can be omitted.
 
 ### Event binding
 
 A `thingmodel` object MAY carry `type` to associate an event contract
 with a TM or one of its declarations. For a Consumer using this binding,
 the object's `type` MUST match the decoded event `type` exactly. If the
-publication profile supplies a name, only the named object can match.
+rules for the event stream specify a name, only the named object can match.
 Otherwise, exactly one match is REQUIRED. The Consumer MUST report
 missing, ambiguous, or invalid bindings and unavailable TMs. The concrete
 TD path and the TM declaration path can differ; derivation uses the model
@@ -80,7 +81,7 @@ declaration.
 
 An object in `thingdescription` or `thingmodel` MAY include `planurl`, an
 absolute, fragment-free HTTP(S) URL for the projection plan that produced
-the view at `url`. The publication profile defines the plan's format.
+the view at `url`. The rules for the event stream define the plan's format.
 Consumers using the plan MUST verify that it produced the linked view.
 The resolved view remains valid when this OPTIONAL provenance is
 unavailable.
@@ -95,19 +96,7 @@ check the linked document and selector target.
 
 [`source`](../spec.md#source) identifies the event's originating context
 and follows Core's URI-reference rules. The WoT example uses the reporting
-telemetry service as `source`; the [OpenUSD profile example](openusd.md)
-uses the asset as `source`.
-CloudEvents event identity and the
-[Sequence extension](sequence.md) use the event's `source` even when
-`describedby` changes.
-
-A publication profile MAY declare that `source` identifies the described
-entity. When it does, the Producer MUST set `source` to the `entityid` of
-the Descriptor for that entity, using the exact string without
-normalization. A Consumer MAY use that value to look up the entity
-Descriptor where lookup is supported. This is independent of Description
-Selection: only the Descriptor at `describedby` supplies Descriptor
-properties for interpreting the event.
+telemetry service as `source`.
 
 ### subject
 
@@ -118,9 +107,10 @@ retrieval and correlation use the Descriptor selected by `describedby`.
 ### type
 
 Core [`type`](../spec.md#type) identifies the event contract: the payload
-representation, members, types, and semantics defined by the publication
-profile or protocol binding. Things can share a type when they share a
-contract. The dot-separated type supports code generation.
+representation, members, types, and semantics. These come from the rules
+Producers and Consumers use for the event stream or from the protocol
+binding. Things can share a type when they share a contract. The
+dot-separated type supports code generation.
 
 The type MUST contain one or more segments separated by single dots. Each
 segment MUST start with an ASCII letter or underscore; the rest can contain
@@ -158,10 +148,10 @@ com.example.models.tm.pump.properties.processData.v1
 ```
 
 The Producer MUST omit the affordance path from the TM-derived type for
-a whole-Thing event. The publication profile defines how interaction data
-is aggregated into the payload.
+a whole-Thing event. The rules for the event stream define how the
+Producer aggregates interaction data into the payload.
 
-The publication profile MUST assign the same revision to the same event
+Producers MUST use the same revision for the same event
 contract. A Producer MUST use a new revision when the contract changes,
 including when a member is added or removed, a member's type or meaning
 changes, or the payload envelope changes. This applies even to
@@ -185,8 +175,8 @@ event contract in the Producer's type namespace. For example,
 
 Core [`dataschema`](../spec.md#dataschema) and
 [`datacontenttype`](../spec.md#datacontenttype) describe the schema and
-media type of `data`. The publication profile or protocol binding
-determines whether an external payload schema is REQUIRED.
+media type of `data`. The rules for the event stream or the protocol
+binding determine whether an external payload schema is REQUIRED.
 
 The Consumer MUST use `dataschema` as the sole schema input when present
 and MUST still validate applicable Descriptor selectors. Otherwise, the
@@ -202,9 +192,9 @@ property, invalid selector, unavailable schema, or unsupported format
 MUST NOT cause fallback to another schema. The selected schema MUST
 describe the actual payload, including its encoding and envelope. For
 example, a TD URL belongs in `dataschema` only when it identifies the
-schema for `data` itself. The profile or binding maps an affordance's
-DataSchema to the wire payload and can require a specific schema version
-independently of the TD version.
+schema for `data` itself. The rules for the event stream or the protocol
+binding map an affordance's DataSchema to the wire payload and can require
+a specific schema version independently of the TD version.
 
 ## Pump telemetry example
 

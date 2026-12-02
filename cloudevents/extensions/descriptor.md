@@ -72,7 +72,8 @@ The OPTIONAL `format` identifies the linked schema's format. When present,
 it MUST be a non-empty, case-insensitive string and MUST use the
 [xRegistry format identifier][Schema Formats] for formats defined there.
 Examples include `JsonSchema/draft-07`, `Avro/1.9`, and `XSD/1.1`.
-The profile or binding defines how it uses `schema` and `dataschema`.
+The rules for the event stream or the protocol binding define how to use
+`schema` and `dataschema`.
 
 ### Endpoint
 

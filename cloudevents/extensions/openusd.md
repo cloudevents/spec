@@ -47,13 +47,14 @@ report the failure and leave the event unassociated with an OpenUSD asset.
 has a REQUIRED `url`, an absolute, fragment-free HTTP(S) URL of the
 OpenUSD asset itself.
 
-A publication profile is the agreed set of rules for using the Descriptor.
-It MAY name several assets in `usdasset`. The Consumer MUST use the exact
-names specified by the profile. The Consumer MUST select the sole object
-in the map if the profile needs one asset and supplies no name. The
-Consumer MUST report a missing, invalid, ambiguous, or unavailable asset
-when needed. It MUST NOT infer a selection from `subject`, a filename, or
-map order.
+This extension defines the agreed set of rules for using the Descriptor to
+associate an event with OpenUSD assets. Producers and Consumers MAY specify
+several names in `usdasset` in the rules they use for the event stream.
+The Consumer MUST use the exact names those rules specify. The Consumer
+MUST select the sole object in the map if it needs one asset and the rules
+specify no name. The Consumer MUST report a missing, invalid, ambiguous,
+or unavailable asset when needed. It MUST NOT infer a selection from
+`subject`, a filename, or map order.
 
 ### primpath
 
@@ -107,25 +108,6 @@ property when present.
 The Consumer MUST verify path syntax, targets, and pointer uniqueness
 under the rules above.
 
-### Consistency with OPC 12000 attribute targets
-
-A publication profile MAY explicitly pair a payload field of a selected
-asset reference with an OPC 12000 OpenUSD attribute target for the same
-asset. The profile MUST specify how to identify the corresponding asset and
-composed stage. Matching retrieval URLs alone do not establish that identity.
-
-For each such field with both mappings, the Consumer MUST check that the
-mappings refer to the same composed stage and that the prim selected for
-the field by the [field mapping rules](#field-mappings) owns the OPC 12000
-target attribute. If the asset reference declares `primpath`, the Consumer
-MUST also check that the prim owning the target attribute is the anchor
-prim or one of its descendants. The Consumer MUST report each conflicting
-field and leave that field unmapped.
-
-This check does not apply to unpaired fields, fields missing either mapping,
-or other selected assets. It does not change asset selection. Property
-writes remain outside the scope of this extension.
-
 ## Examples
 
 The following event reports Pump 7 telemetry in HTTP binary mode. Its
@@ -174,9 +156,10 @@ member, the event would still describe `/Pump7` as a whole.
 
 ### One event, two assets
 
-A publication profile can associate the same pump event with the plant
-layout and the detailed assembly by selecting both named objects below.
-Each `primpath` resolves in the stage composed from its own asset.
+In this example, the rules for the event stream specify both names
+below. The Consumer associates the same pump event with the plant layout
+and the detailed assembly. Each `primpath` resolves in the stage composed
+from its own asset.
 
 ```json
 {
