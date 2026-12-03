@@ -21,23 +21,15 @@ when the event uses this profile and meets the stated conditions.
 
 ## Description Selection
 
-`describedby` is REQUIRED for this profile.
-The Consumer MUST use the Descriptor at that URL as the sole source of
-Descriptor properties for the event. The Consumer MUST select the named
-object in `thingdescription` if the rules Producers and Consumers use for
-the event stream specify a name. Otherwise, `thingdescription` MUST contain
-exactly one object, which the Consumer selects.
+`describedby` is REQUIRED on events that use this profile. It identifies
+the Descriptor that supplies the event's Descriptor properties. The event
+stream rules can name an entry in `thingdescription`. If the rules do not
+name an entry, `thingdescription` MUST contain exactly one entry.
 
-The Consumer retrieves the selected TD from its `url` and apply the
-selected object's [affordance selector](#affordanceselector), if present,
-to identify the affordance. The Publisher MUST make the selected TD
-available before configuring Producers to use the Descriptor and SHOULD
-link to a specific TD version.
-
-Correlation fails if `describedby` is missing or invalid, the URL does not
-yield a valid Descriptor, or the Consumer cannot select the TD entry or
-resolve its TD or selector. The Consumer MUST report the failure and MAY
-retain or forward the uncorrelated event.
+A Consumer can retrieve the TD from the entry's `url` and use its
+[affordance selector](#affordanceselector), if present, to identify the
+affordance. The Publisher MUST make the selected TD available before
+events are published and SHOULD link to a specific TD version.
 
 ## WoT Descriptor properties
 
@@ -53,14 +45,13 @@ document-view URL.
 
 An object in `thingdescription` MAY include `affordanceselector` to select
 an affordance. Omission selects the whole Thing. In `thingmodel`, this
-member selects a model declaration; omission selects no individual
-declaration.
+member selects a model declaration.
 
 When present, the member MUST be a plain [RFC 6901][JSON Pointer] string
 of the form `/properties/<name>`, `/actions/<name>`, or `/events/<name>`.
 It MUST identify an existing affordance or declaration in the linked
-document. The Consumer MUST apply only RFC 6901 string-form decoding.
-Null, empty, root, and more deeply nested selectors are invalid.
+document. The selector uses RFC 6901 string-form decoding, not URI fragment
+decoding. Null, empty, root, and more deeply nested selectors are invalid.
 The Publisher MUST place any annotations defined for the event stream
 beside the selector. The rules for the stream define each annotation's
 scope, type, and when it can be omitted.
@@ -68,11 +59,11 @@ scope, type, and when it can be omitted.
 ### Event binding
 
 A `thingmodel` object MAY contain `type` to associate an event contract
-with a TM or one of its declarations. For a Consumer using this binding,
-the object's `type` MUST match the decoded event `type` exactly. If the
-rules for the event stream specify a name, only the named object can match.
-Otherwise, exactly one match is REQUIRED. The Consumer MUST report
-missing, ambiguous, or invalid bindings and unavailable TMs. The concrete
+with a TM or one of its declarations. An object matches only if its `type`
+equals the decoded event `type` exactly. If the rules for the event stream
+specify a name, only the named object can match. Otherwise, the binding
+identifies a TM only when exactly one object matches. A Consumer can report
+a missing, ambiguous, or invalid binding or an unavailable TM. The concrete
 TD path and the TM declaration path can differ; derivation uses the model
 declaration.
 
@@ -81,13 +72,13 @@ declaration.
 An object in `thingdescription` or `thingmodel` MAY include `planurl`, an
 absolute, fragment-free HTTP(S) URL for the WoT projection plan that
 produced the WoT view at `url`. The rules for the event stream define the
-plan's format. Consumers using the plan MUST verify that it produced the
-linked WoT view. The resolved WoT view remains valid when this OPTIONAL
-provenance is unavailable.
+plan's format. A Consumer can check whether the plan produced the linked
+WoT view. The resolved WoT view remains valid when this OPTIONAL provenance
+is unavailable.
 
 The [WoT JSON Schema](wot.schema.json) validates the shapes of these
-properties when present. The Consumer MUST apply the selection rules to
-check the linked document and selector target.
+properties when present. It does not check the linked document or selector
+target.
 
 ## Mapping Core Context Attributes
 
@@ -177,23 +168,25 @@ Core [`dataschema`](../spec.md#dataschema) and
 media type of `data`. The rules for the event stream or the protocol
 binding determine whether an external payload schema is REQUIRED.
 
-The Consumer MUST use `dataschema` as the sole schema input when present
-and MUST still validate applicable Descriptor selectors. Otherwise, the
-Consumer MUST use the schema at the Descriptor's `schema.url` when `schema`
-is present.
+A Consumer can use `dataschema` for payload validation when present, or the
+Descriptor's `schema.url` when `dataschema` is absent and `schema` is
+present. The Consumer can check Descriptor selectors independently of the
+schema source.
 
 Producers and Descriptor publishers SHOULD supply one schema source or
 identify the same schema in both. Producers SHOULD omit `dataschema`
 when the Descriptor supplies the schema.
 
-The Consumer MUST report a missing REQUIRED schema. An invalid schema
-property, invalid selector, unavailable schema, or unsupported format
-MUST NOT cause fallback to another schema. The selected schema MUST
-describe the actual payload, including its encoding and envelope. For
-example, a TD URL belongs in `dataschema` only when it identifies the
-schema for `data` itself. The rules for the event stream or the protocol
-binding map an affordance's DataSchema to the wire payload and can require
-a specific schema version independently of the TD version.
+A Consumer can report a missing REQUIRED schema or a validation problem,
+such as an invalid schema property, an invalid selector, an unavailable
+schema, or an unsupported format.
+
+The schema supplied for payload validation MUST describe the actual
+payload, including its encoding and envelope. For example, a TD URL belongs
+in `dataschema` only when it identifies the schema for `data` itself. The
+rules for the event stream or the protocol binding map an affordance's
+DataSchema to the wire payload and can require a specific schema version
+independently of the TD version.
 
 ## Pump telemetry example
 
@@ -215,9 +208,10 @@ This event reports a reading from the `processData` property of Pump 7:
 }
 ```
 
-An HTTP `GET` of `describedby` returns the following Descriptor. The
-Consumer resolves the only TD at `url` and evaluates `affordanceselector`
-in it. The `schema` property links to the schema for the object in `data`.
+An HTTP `GET` of `describedby` returns the following Descriptor. A Consumer
+can retrieve the only TD at `url` and use `affordanceselector` to identify
+the property in it. The `schema` property links to the schema for the object
+in `data`.
 
 ```json
 {
@@ -262,11 +256,10 @@ writer identities.
 
 ## Security Considerations
 
-The Consumer MUST treat context attributes as Producer-supplied values
-unless another mechanism authenticates them. The Consumer MUST establish
-trust and access independently for each document, its model lineage, and
-its dependencies. Correlating an event with an affordance does not
-authorize invoking it.
+Producer-supplied context attributes alone do not authenticate the
+Producer or any linked document. Trust in a document does not establish
+trust in or grant access to its model lineage or dependencies.
+Correlating an event with an affordance does not authorize invoking it.
 
 [TD]: https://www.w3.org/TR/wot-thing-description11/
 [TM]: https://www.w3.org/TR/wot-thing-description11/#thing-model
