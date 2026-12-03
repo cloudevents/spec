@@ -171,6 +171,12 @@ components:
         detail:
           type: string
           description: "OPTIONAL. Additional information that might be useful, such as a hint on how to fix the problem. Not needed to understand the error."
+        args:
+          type: object
+          additionalProperties: true
+          description: "OPTIONAL. A map of named values identifying what the problem is about, so that a machine does not need to parse title. For subscription errors it contains id, the identifier of the subscription."
+          example:
+            id: "sub-1234"
         instance:
           type: string
           format: uri-reference
