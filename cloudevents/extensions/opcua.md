@@ -164,7 +164,6 @@ unpadded base64url encoding of the non-empty PublisherId's UTF-8 bytes.
 If both writer fields are present, they MUST identify the same DataSetWriter.
 A Descriptor can supply metadata versions in place of the corresponding event
 attributes. If both carry a metadata version, the values MUST agree.
-Metadata version fields MUST NOT appear in `opcua` when `dataschema` is used.
 The [JSON Schema for `opcua`](opcua.schema.json) describes the object.
 
 ## WoT mapping
