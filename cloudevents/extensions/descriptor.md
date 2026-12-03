@@ -26,7 +26,7 @@ when this extension is being used.
 - Type: `URI`
 - Description: The URL of the Descriptor document for this event.
 - Constraints:
-  - The Producer MUST include `describedby` when using this extension.
+  - REQUIRED
   - The Producer MUST supply a non-empty absolute HTTP(S) URL without a
     fragment.
   - The URL MUST support retrieval of the Descriptor document by HTTP `GET`.
@@ -45,7 +45,7 @@ object. A property value can be of any JSON type.
 
 In the pseudo-JSON examples, `*` means zero or more and `+` means one or more.
 
-```text
+```yaml
 {
   "<name>": <JSON value> *
 }
@@ -56,11 +56,14 @@ In the pseudo-JSON examples, `*` means zero or more and `+` means one or more.
 The Descriptor for Pump 7 links to metadata for its telemetry endpoint.
 It also identifies the pump by its site asset tag.
 
-```json
+```yaml
 {
   "endpoint": "https://registry.example/endpoints/pump-telemetry",
   "identifiers": [
-    { "type": "https://site.example/id/asset-tag", "value": "Pump-7" }
+    {
+      "type": "https://site.example/id/asset-tag",
+      "value": "Pump-7"
+    }
   ]
 }
 ```
@@ -73,6 +76,15 @@ structure, and how Consumers select and interpret them.
 Consumers SHOULD ignore properties they do not recognize, including nested
 properties.
 
+For example, another extension could define a `documentation` property
+that links to documentation for the event stream:
+
+```yaml
+{
+  "documentation": "https://docs.example/events"
+}
+```
+
 ### Publication guidance
 
 It is STRONGLY RECOMMENDED that the Publisher keep the Descriptor
@@ -83,8 +95,7 @@ Descriptor URL if those inputs change during that period.
 
 ## Descriptor properties
 
-The following top-level properties are OPTIONAL. The
-[pump telemetry example](#pump-telemetry-example) shows both.
+This specification defines the following Descriptor properties:
 
 | Property | Definition |
 | --- | --- |
@@ -97,6 +108,10 @@ The following top-level properties are OPTIONAL. The
 without a fragment. It identifies the metadata of an xRegistry
 [Endpoint Group][Endpoint Group], not the messaging endpoint address.
 
+```yaml
+"endpoint": "https://registry.example/endpoints/pump-telemetry"
+```
+
 ### Identifiers
 
 `identifiers` carries identifiers whose `type` defines what the `value`
@@ -107,9 +122,12 @@ See [ECLASS][ECLASS IRDI], the [IEC Common Data Dictionary][IEC 61360-4],
 and [ISO 5598][ISO 5598 vocabulary]. A classifier can apply to many
 assets, so a matching classifier does not identify a particular asset.
 
-```text
+```yaml
 [
-  { "type": "<identifier type URI>", "value": "<identifier>" } +
+  {
+    "type": "<identifier type URI>",
+    "value": "<identifier>"
+  } +
 ]
 ```
 
