@@ -54,20 +54,13 @@ In the pseudo-JSON examples, `*` means zero or more and `+` means one or more.
 ### Pump telemetry example
 
 The Descriptor for Pump 7 links to metadata for its telemetry endpoint.
-It also identifies the pump by its site asset tag and associates it with
-the pump class in an equipment dictionary.
+It also identifies the pump by its site asset tag.
 
 ```json
 {
-  "endpoint": {
-    "url": "https://registry.example/endpoints/pump-telemetry"
-  },
+  "endpoint": "https://registry.example/endpoints/pump-telemetry",
   "identifiers": [
-    { "scheme": "https://site.example/id/asset-tag", "value": "Pump-7" },
-    {
-      "scheme": "https://dictionary.example/equipment",
-      "value": "https://dictionary.example/equipment/pump"
-    }
+    { "type": "https://site.example/id/asset-tag", "value": "Pump-7" }
   ]
 }
 ```
@@ -96,32 +89,27 @@ The following top-level properties are OPTIONAL. The
 | Property | Definition |
 | --- | --- |
 | `endpoint` | [Endpoint Group](#endpoint) |
-| `identifiers` | [Entity and dictionary identifiers](#identifiers) |
+| `identifiers` | [Identifiers from other systems](#identifiers) |
 
 ### Endpoint
 
-```text
-{
-  "url": "<Endpoint Group metadata URL>"
-}
-```
-
-The `endpoint` object MUST contain only the `url` property. Its value MUST be
-an absolute, fragment-free HTTP(S) URL of an xRegistry
-[Endpoint Group][Endpoint Group]'s metadata, not the messaging endpoint address.
+`endpoint` MUST be a JSON string containing an absolute HTTP(S) URI
+without a fragment. It identifies the metadata of an xRegistry
+[Endpoint Group][Endpoint Group], not the messaging endpoint address.
 
 ### Identifiers
 
-`identifiers` associates the described entity with identifiers from other
-systems. An entry can identify a concept in an external dictionary, such as
-an [ECLASS IRDI] or an IRI for an equipment class. An equipment
-class can apply to many assets, so a matching class identifier does not
-identify a particular asset. An entry can also identify the entity itself,
-for example by a site's asset tag.
+`identifiers` carries identifiers whose `type` defines what the `value`
+identifies and the scope in which it is assigned. A value can identify
+an asset in an external system, a resource managed by a service, or a
+classifier from a dictionary or vocabulary.
+See [ECLASS][ECLASS IRDI], the [IEC Common Data Dictionary][IEC 61360-4],
+and [ISO 5598][ISO 5598 vocabulary]. A classifier can apply to many
+assets, so a matching classifier does not identify a particular asset.
 
 ```text
 [
-  { "scheme": "<identifier scheme URI>", "value": "<identifier>" } +
+  { "type": "<identifier type URI>", "value": "<identifier>" } +
 ]
 ```
 
@@ -130,12 +118,19 @@ string properties:
 
 | Property | Meaning |
 | --- | --- |
-| `scheme` | An [absolute URI][Absolute URI] identifying the identifier scheme. |
-| `value` | The identifier in that scheme, as a string even when it contains only digits. |
+| `type` | An [absolute URI][Absolute URI] that identifies the type defining the meaning and scope of `value`. |
+| `value` | The identifier in the scope defined by `type`, as a string even when it contains only digits. |
 
 Two identifiers match only if both strings match exactly. Consumers MUST
 NOT normalize either string, including by changing case or percent-encoding.
 
+The array keeps each value with its type. It can carry multiple values
+of the same type without defining a top-level property for each type.
+A dedicated property is useful when the extension itself defines
+what the value means or how Consumers use it.
+
 [Endpoint Group]: https://github.com/xregistry/spec/blob/main/endpoint/spec.md
 [Absolute URI]: https://www.rfc-editor.org/rfc/rfc3986#section-4.3
 [ECLASS IRDI]: https://eclass.eu/support/technical-specification/structure-and-elements/irdi
+[IEC 61360-4]: https://webstore.iec.ch/en/publication/19713
+[ISO 5598 vocabulary]: https://www.iso.org/standard/67985.html
