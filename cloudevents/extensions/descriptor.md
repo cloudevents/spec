@@ -43,7 +43,7 @@ A Descriptor document MUST be a JSON object with zero or more properties.
 Top-level property names MUST be non-empty strings and unique within the
 object. A property value can be of any JSON type.
 
-In the pseudo-JSON examples, `*` means zero or more and `+` means one or more.
+In the pseudo-JSON example, `*` means zero or more.
 
 ```yaml
 {
@@ -53,18 +53,13 @@ In the pseudo-JSON examples, `*` means zero or more and `+` means one or more.
 
 ### Pump telemetry example
 
-The Descriptor for Pump 7 links to metadata for its telemetry endpoint.
-It also identifies the pump by its site asset tag.
+The Descriptor for Pump 7 links to metadata for its telemetry endpoint and
+to the message definition for its telemetry CloudEvents.
 
 ```yaml
 {
   "endpoint": "https://registry.example/endpoints/pump-telemetry",
-  "identifiers": [
-    {
-      "type": "https://site.example/id/asset-tag",
-      "value": "Pump-7"
-    }
-  ]
+  "message": "https://registry.example/messagegroups/telemetry/messages/pump"
 }
 ```
 
@@ -100,7 +95,7 @@ This specification defines the following Descriptor properties:
 | Property | Definition |
 | --- | --- |
 | `endpoint` | [Endpoint Group](#endpoint) |
-| `identifiers` | [Identifiers from other systems](#identifiers) |
+| `message` | [CloudEvent message definition](#message) |
 
 ### Endpoint
 
@@ -112,43 +107,17 @@ without a fragment. It identifies the metadata of an xRegistry
 "endpoint": "https://registry.example/endpoints/pump-telemetry"
 ```
 
-### Identifiers
+### Message
 
-`identifiers` carries identifiers whose `type` defines what the `value`
-identifies and the scope in which it is assigned. A value can identify
-an asset in an external system, a resource managed by a service, or a
-classifier from a dictionary or vocabulary.
-See [ECLASS][ECLASS IRDI], the [IEC Common Data Dictionary][IEC 61360-4],
-and [ISO 5598][ISO 5598 vocabulary]. A classifier can apply to many
-assets, so a matching classifier does not identify a particular asset.
+`message` MUST be a JSON string containing an absolute HTTP(S) URI
+without a fragment. It identifies an xRegistry [Message Definition] for the
+CloudEvent. The definition can describe both the event's context attributes
+and its `data` independently of the transport. The link does not select a
+protocol binding or override the event's context attributes.
 
 ```yaml
-[
-  {
-    "type": "<identifier type URI>",
-    "value": "<identifier>"
-  } +
-]
+"message": "https://registry.example/messagegroups/telemetry/messages/pump"
 ```
 
-Each item in this non-empty array MUST be an object with exactly two
-string properties:
-
-| Property | Meaning |
-| --- | --- |
-| `type` | An [absolute URI][Absolute URI] that identifies the type defining the meaning and scope of `value`. |
-| `value` | The identifier in the scope defined by `type`, as a string even when it contains only digits. |
-
-Two identifiers match only if both strings match exactly. Consumers MUST
-NOT normalize either string, including by changing case or percent-encoding.
-
-The array keeps each value with its type. It can carry multiple values
-of the same type without defining a top-level property for each type.
-A dedicated property is useful when the extension itself defines
-what the value means or how Consumers use it.
-
 [Endpoint Group]: https://github.com/xregistry/spec/blob/main/endpoint/spec.md
-[Absolute URI]: https://www.rfc-editor.org/rfc/rfc3986#section-4.3
-[ECLASS IRDI]: https://eclass.eu/support/technical-specification/structure-and-elements/irdi
-[IEC 61360-4]: https://webstore.iec.ch/en/publication/19713
-[ISO 5598 vocabulary]: https://www.iso.org/standard/67985.html
+[Message Definition]: https://github.com/xregistry/spec/blob/main/message/spec.md#message-definitions
