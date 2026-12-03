@@ -8,10 +8,10 @@ DataSetMessage that carries measurements or an event. The
 [HTTP keyframe example](#http-keyframe) shows how `type` identifies a
 keyframe and `subject` identifies its writer.
 
-When Consumers need metadata shared by a stream, the Producer can use
-[`describedby`](descriptor.md#describedby) to point to a Descriptor. This
-**Processing Descriptor** supplies shared inputs. For example, the
-`opcua` object can contain Publisher and DataSetWriter identifiers:
+When Consumers need metadata shared by a stream, the Producer can use the
+Descriptor Reference extension's `describedby` attribute to point to a
+Descriptor. This **Processing Descriptor** supplies shared inputs. For example,
+the `opcua` object can contain Publisher and DataSetWriter identifiers:
 
 ```json
 {
@@ -86,8 +86,7 @@ REQUIRED.
 
 A Processing Descriptor MAY supply the schema. The Consumer MUST use
 `dataschema` when present. Otherwise, the Consumer MUST use the schema at
-[`schema.url`][Descriptor Schema] if the Processing Descriptor contains
-`schema`.
+`schema.url` if the Processing Descriptor contains `schema`.
 
 The Consumer MUST report a missing REQUIRED schema. An invalid schema property,
 invalid selector, unavailable schema, or unsupported format MUST NOT cause
@@ -104,8 +103,7 @@ NetworkMessage envelope if retained.
 For metadata, data, and event messages, a Producer MAY map `subject` to
 `DataSetWriterId` or `DataSetWriterName` from the [Data Set Message
 Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164).
-A Producer using the WoT profile MUST instead follow its
-[rules for `subject`](wot.md#subject).
+A Producer using the WoT profile MUST instead follow its rules for `subject`.
 
 For a native OPC UA event message (`MessageType` equals `ua-event`), a
 Producer using the OPC UA-specific `subject` mapping MUST append "/" and the
@@ -451,8 +449,7 @@ Descriptor Version and reconfigured Producers. Consumers MUST NOT retain values
 from a previous Descriptor when processing an event that selects another
 Descriptor. The OPC UA identifiers determine the writer identity; the
 Descriptor version identifies the shared inputs. The Producer MUST apply
-the [WoT `type` revision rules](wot.md#type) when the WoT payload contract
-changes.
+the WoT profile's `type` revision rules when the WoT payload contract changes.
 
 Values that vary by occurrence remain in each event. In particular,
 the Producer MUST supply `opcuamessagetype`, `opcuasequence`, `opcuastatus`,
@@ -477,15 +474,14 @@ event context under the rules above.
 
 ## WoT mapping
 
-When a CloudEvent uses both this extension and the [WoT profile](wot.md),
-[`describedby` is REQUIRED](wot.md#description-selection). The same
+When a CloudEvent uses both this extension and the WoT profile, `describedby`
+is REQUIRED by the WoT profile's Description Selection rules. The same
 Descriptor supplies the WoT selection and any Descriptor-based OPC UA
 metadata. For data and event messages, the following mappings take
 precedence over the corresponding OPC UA-only mappings:
 
-- The Producer MUST use the WoT [`type`](wot.md#type) and
-  [`subject`](wot.md#subject) mappings. The Producer MUST keep the native
-  `EventId` in the OPC UA event payload.
+- The Producer MUST use the WoT `type` and `subject` mappings.
+  The Producer MUST keep the native `EventId` in the OPC UA event payload.
   The Producer MUST convey the native message type under the
   [`opcuamessagetype`](#opcuamessagetype) rules.
 - The Producer MUST supply the native PublisherId and at least one of
@@ -783,8 +779,8 @@ and DataSetWriterId satisfy the identity requirements, so `source` needs no
 publisher or writer query parameters. Part 14 JSON encodes the configured
 PublisherId `UInt16:12` as the string `"12"`.
 
-`describedby` selects the [WoT example Descriptor](wot.md#pump-telemetry-example)
-for the Thing and affordance. `dataschema` takes precedence over that
+`describedby` selects the Descriptor from the WoT profile's pump telemetry
+example for the Thing and affordance. `dataschema` takes precedence over that
 Descriptor's `schema` property and identifies the envelope's schema. The
 event type uses revision `v2` because retaining the envelope changes the
 payload contract.
@@ -847,4 +843,3 @@ schema depend on checks independent of the writer metadata.
 [UA VersionTime]: https://reference.opcfoundation.org/specs/OPC-10000-4/v1.05.07/7.43
 [UA ConfigurationVersion]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.3.2.6
 [URI]: https://www.rfc-editor.org/rfc/rfc3986
-[Descriptor Schema]: descriptor.md#schema
