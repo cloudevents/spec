@@ -1,10 +1,9 @@
 # Web of Things
 
 A Consumer can use a pump's [Web of Things][TD] (WoT) Thing Description
-(TD) to identify the source and context of an event. The event's
-[`describedby`](descriptor.md#describedby) URL points to a
-[Descriptor](descriptor.md) that links to a TD and can identify an
-interaction in it, called an *affordance*.
+(TD) to identify the source and context of an event. The Descriptor
+Reference extension's `describedby` attribute points to a Descriptor that
+links to a TD and can identify an interaction in it, called an *affordance*.
 
 The [pump telemetry example](#pump-telemetry-example) shows how a Descriptor
 selects the `processData` property of Pump 7.
@@ -22,7 +21,7 @@ when the event uses this profile and meets the stated conditions.
 
 ## Description Selection
 
-[`describedby`](descriptor.md#describedby) is REQUIRED for this profile.
+`describedby` is REQUIRED for this profile.
 The Consumer MUST use the Descriptor at that URL as the sole source of
 Descriptor properties for the event. The Consumer MUST select the named
 object in `thingdescription` if the rules Producers and Consumers use for
@@ -180,8 +179,8 @@ binding determine whether an external payload schema is REQUIRED.
 
 The Consumer MUST use `dataschema` as the sole schema input when present
 and MUST still validate applicable Descriptor selectors. Otherwise, the
-Consumer MUST use the schema at the Descriptor's
-[`schema.url`][Descriptor Schema] when `schema` is present.
+Consumer MUST use the schema at the Descriptor's `schema.url` when `schema`
+is present.
 
 Producers and Descriptor publishers SHOULD supply one schema source or
 identify the same schema in both. Producers SHOULD omit `dataschema`
@@ -272,4 +271,3 @@ authorize invoking it.
 [TD]: https://www.w3.org/TR/wot-thing-description11/
 [TM]: https://www.w3.org/TR/wot-thing-description11/#thing-model
 [JSON Pointer]: https://www.rfc-editor.org/rfc/rfc6901
-[Descriptor Schema]: descriptor.md#schema
