@@ -6,7 +6,6 @@
     "opcua": {
       "type": "object",
       "properties": {
-        "url": false,
         "opcuapublisherid": {
           "type": "string",
           "anyOf": [

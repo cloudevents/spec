@@ -143,8 +143,8 @@ and Data Set Header as that information is mapped into CloudEvents attributes.
 The Descriptor Reference extension's `describedby` attribute can point to
 a Descriptor containing OPC UA stream metadata. When used for this purpose,
 `describedby` MUST identify a fixed Descriptor version. The OPTIONAL `opcua`
-property is an inline JSON object and MUST NOT contain `url`. Its members
-are OPTIONAL except as specified by the [WoT mapping](#wot-mapping).
+property is an inline JSON object. Its members are OPTIONAL except as
+specified by the [WoT mapping](#wot-mapping).
 
 | Member of `opcua` | JSON representation | Meaning |
 | --- | --- | --- |
