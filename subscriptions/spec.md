@@ -1057,13 +1057,26 @@ Content-Type: application/json
 When an operation fails, the subscription manager MUST respond with a 4xx or
 5xx HTTP status code, and the response body SHOULD be a problem details object
 as defined in [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), using the
-`application/problem+json` media type. The errors defined for the operations
-in [section 3.2.5](#325-api-operations) map to HTTP status codes as
-follows:
+`application/problem+json` media type. Each error response MUST include the `type`, `title` and `status` members.
+The `type` member is a URI that identifies the kind of error, and the values
+defined by this specification are listed below. `title` MUST be a non-empty,
+human-readable sentence that is complete enough for a reader to understand
+what happened without looking at any other member, so it SHOULD include the
+relevant details such as the subscription `id`. `detail` is OPTIONAL and, when
+present, carries additional information that might be useful, such as a hint
+on how to fix the problem, but nothing in it is needed to understand the
+error. Implementations MAY add extension members and MAY define additional
+`type` values.
 
-- **invalid** - `400 Bad Request`
-- **notfound** - `404 Not Found`
-- **conflict** - `409 Conflict`
+The errors defined for the operations in
+[section 3.2.5](#325-api-operations) map to HTTP status codes and `type`
+values as follows:
+
+| Error | Status | `type` |
+| --- | --- | --- |
+| **invalid** | `400 Bad Request` | `https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#invalid_subscription` |
+| **notfound** | `404 Not Found` | `https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#subscription_not_found` |
+| **conflict** | `409 Conflict` | `https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#subscription_exists` |
 
 For example:
 
@@ -1072,10 +1085,10 @@ HTTP/1.1 404 Not Found
 Content-Type: application/problem+json
 
 {
-  "type": "about:blank",
-  "title": "Not Found",
+  "type": "https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#subscription_not_found",
+  "title": "The subscription with id 'sub-1234' does not exist.",
   "status": 404,
-  "detail": "Subscription 'sub-1234' does not exist"
+  "detail": "Use the query operation to list the subscriptions you can access."
 }
 ```
 
