@@ -38,8 +38,9 @@ A [Thing Model][TM] (TM) defines a reusable model for Things;
 `thingmodel` is a map of names to objects that link to TMs. Names are
 local to each map and match exactly. Each object has a REQUIRED `url`, an
 absolute, fragment-free HTTP(S) URL of the resolved document itself.
-For example, a Publisher linking to a document in xRegistry supplies the
-document-view URL.
+For example, a published event's `describedby` can point to a Descriptor
+that references a TD or TM in xRegistry. The Descriptor entry's `url` is
+the xRegistry document-view URL, which returns the TD or TM itself.
 
 ### affordanceselector
 
@@ -177,10 +178,6 @@ Producers and Descriptor publishers SHOULD supply one schema source or
 identify the same schema in both. Producers SHOULD omit `dataschema`
 when the Descriptor supplies the schema.
 
-A Consumer can report a missing REQUIRED schema or a validation problem,
-such as an invalid schema property, an invalid selector, an unavailable
-schema, or an unsupported format.
-
 The schema supplied for payload validation MUST describe the actual
 payload, including its encoding and envelope. For example, a TD URL belongs
 in `dataschema` only when it identifies the schema for `data` itself. The
@@ -253,13 +250,6 @@ and `running`.
 An event that also uses the [OPC UA extension](opcua.md) MUST follow
 its combined WoT mapping for native message types, sequence counters, and
 writer identities.
-
-## Security Considerations
-
-Producer-supplied context attributes alone do not authenticate the
-Producer or any linked document. Trust in a document does not establish
-trust in or grant access to its model lineage or dependencies.
-Correlating an event with an affordance does not authorize invoking it.
 
 [TD]: https://www.w3.org/TR/wot-thing-description11/
 [TM]: https://www.w3.org/TR/wot-thing-description11/#thing-model
