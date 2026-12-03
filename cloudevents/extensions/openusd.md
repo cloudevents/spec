@@ -4,8 +4,8 @@ An event reporting pump telemetry can link to the pump's
 [OpenUSD](https://openusd.org/) asset so a Consumer can locate the pump in
 a scene. The event's [`describedby`](#describedby) URL points to a Descriptor
 with a `usdasset` property. A *prim* is an element in the OpenUSD scene, such
-as the pump's scene object. This Descriptor associates the event with the
-`/Pump7` prim:
+as the pump's scene object. If the Producer and Consumer agree to use
+`geometry`, that entry identifies the `/Pump7` prim:
 
 ```json
 {
@@ -33,28 +33,25 @@ when the event uses this extension and meets the stated conditions.
 
 ### describedby
 
-The Descriptor Reference extension's `describedby` attribute is REQUIRED to
-associate an event with an OpenUSD asset through this extension. It identifies
-the Descriptor that supplies the asset references. Core attributes retain
-their CloudEvents meanings.
+The Descriptor extension's `describedby` attribute is REQUIRED to associate
+an event with an OpenUSD asset through this extension. It identifies the
+Descriptor that supplies the asset references. Core attributes retain their
+CloudEvents meanings.
 
 ## Asset selection
 
-If the Consumer cannot obtain a valid Descriptor at `describedby`, it MUST
-report the failure and leave the event unassociated with an OpenUSD asset.
+Without a valid Descriptor at `describedby`, this extension defines no
+OpenUSD asset association for the event. Error handling is outside the scope
+of this extension.
 
 `usdasset` is a map of local names to asset reference objects. Each object
 has a REQUIRED `url`, an absolute, fragment-free HTTP(S) URL of the
 OpenUSD asset itself.
 
-This extension defines the agreed set of rules for using the Descriptor to
-associate an event with OpenUSD assets. Producers and Consumers MAY specify
-several names in `usdasset` in the rules they use for the event stream.
-The Consumer MUST use the exact names those rules specify. The Consumer
-MUST select the sole object in the map if it needs one asset and the rules
-specify no name. The Consumer MUST report a missing, invalid, ambiguous,
-or unavailable asset when needed. It MUST NOT infer a selection from
-`subject`, a filename, or map order.
+Producers and Consumers MAY agree outside this extension on which names in
+`usdasset` to use for an event stream. A Producer MUST use the agreed name
+for an asset reference it supplies under such an agreement. This extension
+defines neither a default asset nor Consumer selection rules.
 
 ### primpath
 
@@ -68,16 +65,15 @@ or unavailable asset when needed. It MUST NOT infer a selection from
   - The Publisher MUST identify an existing prim in that stage when it
     provides `primpath`. Null, empty, root (`/`), relative, and property
     paths are invalid, as are paths containing variant selections.
-  - The Consumer MUST resolve the value as an OpenUSD path. If resolution
-    fails, it MUST report the failure and leave the prim unselected.
+  - An OpenUSD path that does not resolve in the stage identifies no prim.
 
 ### Field mappings
 
 An asset reference can associate individual JSON payload fields with
 descendants of the anchor prim. If `fieldmode` or `fieldmappings` is
-present, `primpath` is REQUIRED. The Consumer MUST derive field associations
-only from these members. The event-level association still comes from
-`primpath`. Writing USD property values is outside the scope of this extension.
+present, `primpath` is REQUIRED. Only these two members define field
+associations. The event-level association still comes from `primpath`.
+Writing USD property values is outside the scope of this extension.
 
 The OPTIONAL `fieldmappings` array contains objects with two REQUIRED
 string members:
@@ -87,32 +83,29 @@ string members:
 | `field` | A non-empty [RFC 6901 JSON Pointer][JSON Pointer] in string form, rooted at CloudEvents `data`. |
 | `prim` | A relative OpenUSD prim path to an existing descendant of the anchor. Absolute paths, parent traversal (`..`), property paths, and paths containing variant selections are invalid. |
 
-Duplicate `field` pointers are invalid. The Consumer MUST apply each
-mapping independently of its position in the array. The Consumer MUST
-skip the mapping for a field the event omits and leave any prior value
-unchanged. The Consumer MUST report an invalid mapping or an unresolved
-explicit prim target and leave that field unmapped.
+Duplicate `field` pointers are invalid. Array order does not affect the
+mappings. When the event omits a field, its mapping has no effect. An
+invalid mapping or an unresolved explicit prim target leaves the field
+unmapped. Error reporting is application-specific.
 
-The OPTIONAL string `fieldmode` accepts only `"byname"`. In this mode,
-the Consumer matches each top-level member of a JSON object in `data` to a
-direct child of the anchor with the exact same name. An explicit mapping for
+The OPTIONAL string `fieldmode` accepts only `"byname"`. In this mode, each
+top-level member of a JSON object in `data` maps to a direct child of the
+anchor with the exact same name, if one exists. An explicit mapping for
 that field takes precedence. When `fieldmode` is omitted, only explicit
 mappings apply. Fields with neither kind of match stay unmapped.
 
 Mapping an OpenUSD prim to a WoT affordance is outside the scope of this
-extension. The Consumer MUST resolve asset dependencies under OpenUSD
-rules.
+extension. OpenUSD defines how asset dependencies are resolved.
 
-The [OpenUSD JSON Schema](openusd.schema.json) checks the `usdasset`
+The [OpenUSD JSON Schema](openusd.schema.json) validates the `usdasset`
 property when present.
-The Consumer MUST verify path syntax, targets, and pointer uniqueness
-under the rules above.
 
 ## Examples
 
 The following event reports Pump 7 telemetry in HTTP binary mode. Its
-`ce-describedby` header identifies the Descriptor that selects the asset and
-its pump prim.
+`ce-describedby` header identifies the Descriptor containing the asset
+reference. The Producer and Consumer agree to use `geometry` for this
+event stream.
 
 ```http
 POST /events HTTP/1.1
@@ -156,10 +149,9 @@ member, the event would still describe `/Pump7` as a whole.
 
 ### One event, two assets
 
-In this example, the rules for the event stream specify both names
-below. The Consumer associates the same pump event with the plant layout
-and the detailed assembly. Each `primpath` resolves in the stage composed
-from its own asset.
+In this example, the Producer and Consumer agree to use both names below
+to associate the same pump event with the plant layout and the detailed
+assembly. Each `primpath` resolves in the stage composed from its own asset.
 
 ```json
 {
@@ -175,11 +167,6 @@ from its own asset.
   }
 }
 ```
-
-## Security Considerations
-
-The Consumer MUST authorize access to the asset and each dependency
-separately and apply resource limits during resolution.
 
 [Prim Path]: https://openusd.org/release/api/class_sdf_path.html
 [JSON Pointer]: https://www.rfc-editor.org/rfc/rfc6901
