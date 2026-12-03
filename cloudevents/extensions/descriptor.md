@@ -60,9 +60,6 @@ publish a new version when those inputs change.
 | `schema` | [Payload schema](#schema) |
 | `endpoint` | [Endpoint Group](#endpoint) |
 | `identifiers` | [Entity aliases](#identifiers) |
-| `opcua` | [OPC UA writer metadata](opcua.md#descriptor-property) |
-| `thingdescription`, `thingmodel` | [Web of Things properties](wot.md#wot-descriptor-properties) |
-| `usdasset` | [OpenUSD asset selection](openusd.md#asset-selection) |
 
 ### Schema
 
@@ -98,24 +95,13 @@ NOT normalize either string, including by changing case or percent-encoding.
 
 ### Pump telemetry
 
-The Descriptor points to the pump's Thing Description and the schema for
-the reported data. `opcua` supplies the publisher and writer
-identifiers for a stream that uses the combined WoT and OPC UA mapping.
+The Descriptor points to the shared payload schema for the pump's telemetry
+events.
 
 ```json
 {
-  "thingdescription": {
-    "pump7": {
-      "url": "https://devices.example/pump7/td.json",
-      "affordanceselector": "/properties/processData"
-    }
-  },
   "schema": {
     "url": "https://schemas.example/pump-process-data/versions/3"
-  },
-  "opcua": {
-    "opcuapublisherid": "UInt16:12",
-    "opcuadatasetwriterid": 17
   }
 }
 ```
