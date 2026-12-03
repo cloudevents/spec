@@ -2,10 +2,10 @@
 
 An event reporting pump telemetry can link to the pump's
 [OpenUSD](https://openusd.org/) asset so a Consumer can locate the pump in
-a scene. The event's [`describedby`](descriptor.md#describedby) URL points to a
-[Descriptor](descriptor.md) with a `usdasset` property. A *prim* is an element
-in the OpenUSD scene, such as the pump's scene object. This Descriptor
-associates the event with the `/Pump7` prim:
+a scene. The event's [`describedby`](#describedby) URL points to a Descriptor
+with a `usdasset` property. A *prim* is an element in the OpenUSD scene, such
+as the pump's scene object. This Descriptor associates the event with the
+`/Pump7` prim:
 
 ```json
 {
@@ -33,10 +33,10 @@ when the event uses this extension and meets the stated conditions.
 
 ### describedby
 
-[`describedby`](descriptor.md#describedby) is REQUIRED to associate an
-event with an OpenUSD asset through this extension. It identifies the
-Descriptor that supplies the asset references. Core attributes retain their
-CloudEvents meanings.
+The Descriptor Reference extension's `describedby` attribute is REQUIRED to
+associate an event with an OpenUSD asset through this extension. It identifies
+the Descriptor that supplies the asset references. Core attributes retain
+their CloudEvents meanings.
 
 ## Asset selection
 
