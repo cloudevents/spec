@@ -1057,10 +1057,12 @@ Content-Type: application/json
 When an operation fails, the subscription manager MUST respond with a 4xx or
 5xx HTTP status code, and the response body SHOULD be a problem details object
 as defined in [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), using the
-`application/problem+json` media type. Each error response MUST include the
-`type`, `title` and `status` members. The `type` member is a URI that
-identifies the kind of error, and the values defined by this specification are
-listed below. `title` MUST be a non-empty, human-readable sentence that is
+`application/problem+json` media type.
+
+If a subscription manager responds with a problem details object, it MUST
+include the `type`, `title` and `status` members. The `type` member is a URI
+that identifies the kind of error, and the values defined by this specification
+are listed below. `title` MUST be a non-empty, human-readable sentence that is
 complete enough for a reader to understand what happened without looking at any
 other member, so it SHOULD include the relevant details such as the
 subscription `id`. `detail` is OPTIONAL and, when present, carries additional
