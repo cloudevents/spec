@@ -950,7 +950,7 @@ Result:
 Errors:
 
 - **ok** - the operation succeeded
-- **notfound** - a subscription with the given _id_ already exists
+- **notfound** - a subscription with the given _id_ does not exist
 
 #### 3.2.5.3. Querying for a list of Subscriptions
 
@@ -1015,7 +1015,7 @@ Result:
 Errors:
 
 - **ok** - the operation succeeded
-- **notfound** - a subscription with the given _id_ already exists
+- **notfound** - a subscription with the given _id_ does not exist
 
 ### 3.3. HTTP Binding for the Subscription API
 
@@ -1058,6 +1058,58 @@ Content-Type: application/json
   "sink": "..."
 }
 
+```
+
+#### 3.3.1. Error Responses
+
+When an operation fails, the subscription manager MUST respond with a 4xx or
+5xx HTTP status code, and the response body SHOULD be a problem details object
+as defined in [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), using the
+`application/problem+json` media type.
+
+If a subscription manager responds with a problem details object, it MUST
+include the `type`, `title` and `status` members. The `type` member is a URI
+that identifies the kind of error, and the values defined by this specification
+are listed below. `title` MUST be a non-empty, human-readable sentence that is
+complete enough for a reader to understand what happened without looking at any
+other member, so it SHOULD include the relevant details such as the
+subscription `id`. `detail` is OPTIONAL and, when present, carries additional
+information that might be useful, such as a hint on how to fix the problem, but
+nothing in it is needed to understand the error.
+
+When an error is about a specific subscription, the response SHOULD also
+include an `args` member so that a machine can get that information without
+parsing `title`. `args` is an OPTIONAL map of named values, and the values
+used in `title` SHOULD appear in it. For the errors defined below, `args`
+contains an `id` entry holding the `id` of the subscription the error is about.
+Implementations MAY add extension members and MAY define additional `type`
+values.
+
+The errors defined for the operations in
+[section 3.2.5](#325-api-operations) map to HTTP status codes and `type`
+values as follows:
+
+| Error | Status | `type` |
+| --- | --- | --- |
+| **invalid** | `400 Bad Request` | `https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#invalid_subscription` |
+| **notfound** | `404 Not Found` | `https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#subscription_not_found` |
+| **conflict** | `409 Conflict` | `https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#subscription_exists` |
+
+For example:
+
+```
+HTTP/1.1 404 Not Found
+Content-Type: application/problem+json
+
+{
+  "type": "https://github.com/cloudevents/spec/blob/main/subscriptions/spec.md#subscription_not_found",
+  "title": "The subscription with id 'sub-1234' does not exist.",
+  "status": 404,
+  "args": {
+    "id": "sub-1234"
+  },
+  "detail": "Use the query operation to list the subscriptions you can access."
+}
 ```
 
 ### 3.4. AMQP Binding for the Subscription API
