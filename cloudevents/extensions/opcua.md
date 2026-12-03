@@ -1,31 +1,11 @@
 # OPC UA
 
-This extension lets a Consumer route
-[OPC UA](https://reference.opcfoundation.org/Core/Part1/v105/docs/)
-[PubSub](https://reference.opcfoundation.org/Core/Part14/v105/docs/)
-messages using CloudEvents attributes. A DataSetWriter publishes a
-DataSetMessage that carries measurements or an event. The
-[HTTP keyframe example](#http-keyframe) shows how `type` identifies a
-keyframe and `subject` identifies its writer.
-
-When Consumers need metadata shared by a stream, the Producer can use the
-Descriptor Reference extension's `describedby` attribute to point to a
-Descriptor. This **Processing Descriptor** supplies shared inputs. For example,
-the `opcua` object can contain Publisher and DataSetWriter identifiers:
-
-```json
-{
-  "opcua": {
-    "opcuapublisherid": "UInt16:12",
-    "opcuadatasetwriterid": 17
-  }
-}
-```
-
-Values such as the event ID and time stay with each event. The
-[OPC UA Descriptor profile](#opc-ua-descriptor-profile) defines the shared
-fields. The [combined WoT mapping](#wot-mapping) covers events that also
-use the Web of Things (WoT) profile.
+This extension defines the mapping of [OPC UA](https://reference.opcfoundation.org/Core/Part1/v105/docs/)
+[PubSub](https://reference.opcfoundation.org/Core/Part14/v105/docs/) dataset to
+CloudEvents to allow seamless routing of OPC UA dataset messages via different
+protocols, it therefore provides a recommendation to map known REQUIRED and
+OPTIONAL attributes using other extensions as well as defines its own extension
+attributes.
 
 ## Notational Conventions
 
@@ -34,9 +14,10 @@ As with the main [CloudEvents specification](../spec.md), the key words "MUST",
 "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as
 described in [RFC 2119](https://tools.ietf.org/html/rfc2119).
 
-However, the scope of these key words is limited to when this extension is
-used. For example, an attribute marked as "REQUIRED" needs to be included
-when the event uses this extension and meets the stated conditions.
+However, the scope of these key words is limited to when this extension is used.
+For example, an attribute being marked as "REQUIRED" does not mean it needs to
+be in all CloudEvents, rather it needs to be included only when this extension
+is being used.
 
 ## Mapping of REQUIRED Attributes
 
@@ -48,52 +29,41 @@ field `MessageId`.
 
 ### source
 
-MAY map to [Application
+MUST either map to [Application
 Description](https://reference.opcfoundation.org/Core/Part4/v104/docs/7.1) field
-`applicationUri` of the OPC UA server or to a customer-configured identifier
-such as a unified namespace path.
+`applicationUri` of the OPC UA server or to a customer configured identifier
+like a unified namespace path.
 
 ### type
 
-MAY map to the
-[Data Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164)
-field `MessageType`. For data and event messages without the WoT profile,
-the Producer MUST use that native value as `type` when the DataSetMessage
-`MessageType` field is absent from `data`. For a retained header, the
-native content mask determines whether it carries that field.
-
-A Producer using the WoT profile MUST instead follow its semantic
-event-type rules and the [opcuamessagetype](#opcuamessagetype) requirements
-for conveying the native message type. The [WoT mapping section](#wot-mapping)
-specifies the combined mapping.
+MUST map to [Data Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164)
+field `MessageType`.
 
 ## Mapping of OPTIONAL Attributes
 
 ### datacontenttype
 
-MUST be `application/json` for OPC UA PubSub JSON payloads and MAY be
-appended with `+gzip` when the payload is gzip compressed.
+MUST be `application/json` for OPC UA PubSub JSON payload and MAY be appended with
+`+gzip` when the payload is gzip compressed.
 
 ### dataschema
 
-PubSub metadata messages carry type information. For non-OPC UA Consumers
-or alternate encodings such as Avro, `dataschema` is REQUIRED and MUST
-identify the version of a schema based on that metadata.
-
-The schema identified by `dataschema` MUST describe `data`, including the
-NetworkMessage envelope if retained.
+OPC UA provides type information as part of PubSub metadata messages, for non
+OPC UA consumers or when different payload encoding like Avro is used, it is
+REQUIRED to provide schema information (based on metadata information) in a
+separate format like [JSON schema](https://json-schema.org/specification) or
+[Avro schema](https://avro.apache.org/docs/1.11.1/specification/) or others. For
+those cases the attribute references the schema and is used for versioning.
 
 ### subject
 
-For metadata, data, and event messages, `subject` MAY map to either
-[Data Set Message
+For metadata, event and data messages (type one of `ua-metadata`, `ua-keyframe`,
+`ua-deltaframe`, `ua-event`), `subject` MUST map to either [Data Set Message
 Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164)
 field `DataSetWriterId` or `DataSetWriterName`.
-A Producer using the WoT profile MUST instead follow its rules for `subject`.
 
-When the OPC UA-specific mapping is used for a native OPC UA event message
-(`MessageType` equals `ua-event`), `subject` MUST be appended with "/" and the
-[Base Event Type](https://reference.opcfoundation.org/Core/Part5/v104/docs/6.4.2)
+For event messages (type equals to `ua-event`) `subject` MUST be appended with
+"/" and [Base Event Type](https://reference.opcfoundation.org/Core/Part5/v104/docs/6.4.2)
 field `EventId`.
 
 ### time
@@ -104,37 +74,29 @@ field `Timestamp`.
 
 ## Mapping for other extensions
 
-The following well-known extension attributes apply to data and event
-messages. The retained DataSetMessage `MessageType` field identifies the
-native message type when present. Otherwise, `opcuamessagetype` identifies
-it in the WoT mapping and `type` identifies it in the non-WoT mapping.
+The following well-known extensions attributes MUST be used for data messages and
+event messages (type one of `ua-keyframe`, `ua-deltaframe`, `ua-event`).
 
 ### sequence
 
-Without WoT, `sequence`, if present, MUST map to the native DataSetMessage
-[`SequenceNumber`][UA SequenceNumber]. The Publisher increments it per
-DataSetWriter.
-The Producer MUST scope `source` to the writer's ordering scope and format
-`sequence` so lexical comparison preserves event order, for example by
-padding the unsigned decimal value to ten digits. The Producer MUST NOT
-use the counter if a reset, rollover or shared source prevents that ordering.
-
-The [combined mapping](#wot-mapping) defines `sequence` for events using WoT.
+Attribute as defined by [sequence extensions](./sequence.md) MUST map to [Data
+Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164)
+field `SequenceNumber`.
 
 ### traceparent
 
-The [Distributed Tracing extension](./distributed-tracing.md#traceparent)
-defines `traceparent`.
+Attribute as defined by [distributed-tracing extension](./distributed-tracing.md)
+to allow tracing from event publisher towards consumer.
 
 ### tracestate
 
-The [Distributed Tracing extension](./distributed-tracing.md#tracestate)
-defines `tracestate`.
+Attribute as defined by [distributed-tracing extension](./distributed-tracing.md)
+MAY be used to allow tracing from event publisher towards consumer.
 
 ### recordedtime
 
-The [Recorded Time extension](./recordedtime.md#recordedtime) defines
-`recordedtime`.
+Attribute as defined by [recordedtime extension](./recordedtime.md) to
+determine the latency between event publisher towards consumer.
 
 ## Attributes
 
@@ -144,7 +106,7 @@ The [Recorded Time extension](./recordedtime.md#recordedtime) defines
 - Description: Links dataset message to the current version of the metadata.
 Contains value from `MajorVersion` of [Data Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164) field `MetaDataVersion`.
 - Constraints
-  - OPTIONAL, subject to the [metadata-version rules](#metadata-versions)
+  - OPTIONAL but MUST NOT be present if `dataschema` is used
 
 ### opcuametadataminorversion
 
@@ -154,13 +116,7 @@ Contains value from `MinorVersion` of [Data Set Message
 Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164)
 field `MetaDataVersion`.
 - Constraints
-  - OPTIONAL, subject to the [metadata-version rules](#metadata-versions)
-
-Both event attributes map unsigned [VersionTime][UA VersionTime] to
-CloudEvents `Integer` (`0` to `2147483647`, inclusive). Producers MUST
-preserve the value or report an encoding error, without truncation, wrap
-or signed reinterpretation. Descriptor metadata and applicable native
-payload representations can preserve the full native range.
+  - OPTIONAL but MUST NOT be present if `dataschema` is used
 
 ### opcuastatus
 
@@ -169,259 +125,76 @@ payload representations can preserve the full native range.
 [Data Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164) field `Status`.
 - Constraints
   - OPTIONAL
-  - REQUIRED if status is not _Good_ and `data` omits the native `Status` field
-  - MAY be omitted if status is _Good_ or `data` retains the native `Status`
-    field.
-
-CloudEvents `Integer` is limited to the signed 32-bit range. If the status
-to be conveyed in `opcuastatus` cannot be represented, the Producer MUST
-report an error rather than omit it, wrap the value, or report it as _Good_.
-
-### opcuamessagetype
-
-- Type: `String`
-- Description: Carries the OPC UA PubSub DataSetMessage type when its
-  `MessageType` field is absent from `data`.
-- Constraints
-  - OPTIONAL
-  - In combination with the WoT profile, the value is REQUIRED for data and
-    event messages when `data` omits the DataSetMessage `MessageType` field,
-    including when other DataSetMessage header fields are retained.
-  - The Producer MUST omit this attribute when `data` includes the
-    DataSetMessage `MessageType`.
-  - The Producer MUST map this attribute to the Data Set Message Header
-    `MessageType`.
-  - The value MUST be the native OPC UA message type, such as `ua-keyframe`,
-    `ua-deltaframe` or `ua-event`.
-
-### opcuasequence
-
-- Type: `String`
-- Description: Carries the native DataSetMessage sequence counter without
-  assigning CloudEvents Sequence extension ordering semantics to it.
-- Constraints
-  - OPTIONAL
-  - The Producer MUST use a canonical unsigned decimal representation in
-    the range `0` to `4294967295`, inclusive, with no leading zero except
-    for `0`, when supplying this attribute.
-  - In combination with the WoT profile, REQUIRED for keyframe, deltaframe
-    and event messages.
-  - The Producer MUST map this attribute to the Data Set Message Header
-    `SequenceNumber`. The
-    [OPC UA JSON mapping][UA DataSetWriterName] defines this field as `UInt32`;
-    the String representation retains the full range of that value.
-
-## Publisher and Writer Metadata
-
-The following names identify the OPC UA Publisher and DataSetWriter in the
-`opcua` property of the Descriptor referenced by `describedby`. The native
-envelope carries these values under their OPC UA field names.
-The [combined WoT mapping](#wot-mapping) defines when the identities are
-REQUIRED; in the OPC UA-only mapping these values are OPTIONAL.
-
-| Name | Value |
-| --- | --- |
-| `opcuapublisherid` | The native PublisherId, represented as a string. |
-| `opcuadatasetwriterid` | The native DataSetWriterId, represented as an integer. |
-| `opcuadatasetwritername` | The configured DataSetWriterName, represented as a string. |
-
-In a full [Part 14 NetworkMessage][UA NetworkMessage], the Consumer obtains the
-PublisherId from the NetworkMessage header and the DataSetWriterId or
-DataSetWriterName from its single DataSetMessage header. Those fields retain
-their native names and encodings. The following representation rules apply to
-their equivalents in the Descriptor.
-
-`opcuapublisherid` MUST use `<BuiltInType>:<value>`. The type MUST be `Byte`,
-`UInt16`, `UInt32`, `UInt64`, or `String`, as defined for the native
-[PublisherId][UA PublisherId]. For an unsigned integer type, the value MUST be
-the nonzero unsigned decimal representation within that type's range, without
-a sign or leading zeros. For `String`, the value MUST be the unpadded base64url
-encoding of the non-empty PublisherId's UTF-8 bytes. If the message encoding
-does not preserve the PublisherId's type, the Producer obtains it from
-configuration. If the type cannot be determined, the Producer MUST report an
-error rather than assign one.
-
-`opcuadatasetwriterid` MUST map to the native DataSetWriterId. It MUST be in
-the range 1 to 65535, inclusive; [OPC UA reserves zero][UA DataSetWriterId]
-as a null value.
-`opcuadatasetwritername` MUST be non-empty and match the DataSetWriter's
-configured name. For JSON message mapping, this is the
-[`DataSetWriterName` field][UA DataSetWriterName] when present in the
-DataSetMessage; otherwise the Producer obtains it from configuration.
-
-If both writer values are supplied, they MUST identify the same DataSetWriter.
-A writer name MUST uniquely identify the DataSetWriter within the PublisherId
-scope.
-
-When an identity is supplied in both the Descriptor and the native envelope,
-the representations MUST identify the same native Publisher or DataSetWriter.
-For example, the PublisherId represented as `UInt16:12` in a Descriptor is
-encoded as `"12"` in a JSON NetworkMessage.
+  - REQUIRED if status is not _Good_
+  - MAY be omitted if status is _Good_
 
 ## General Constraints
 
-- OPC UA messages MUST use CloudEvents binary mode.
-- OPC UA PubSub JSON messages MUST be encoded using non-reversible encoding.
-  Metadata messages or a schema referenced by `dataschema` supply the
-  decoding information.
-- A Producer MAY retain the full Part 14 NetworkMessage envelope in `data`.
-  Otherwise, the payload MUST omit the NetworkMessage and DataSetMessage
-  headers and supply their applicable information through the mappings in
-  this extension.
-- OPC UA PubSub JSON messages MUST contain exactly one DataSetMessage,
-  even when a full NetworkMessage envelope is retained.
-
-A Producer MUST supply the REQUIRED CloudEvents attributes and, when the
-WoT mapping applies, the per-event `opcuasequence` even with a retained
-envelope.
-Native message type conveyance follows [type](#type) and
-[opcuamessagetype](#opcuamessagetype), according to whether the WoT profile
-is used and whether the DataSetMessage `MessageType` field is present.
-Any duplicated native values MUST agree after applying the specified mappings.
+- OPC UA messages MUST use `binary-mode` of CloudEvents.
+- OPC UA PubSub JSON messages MUST be encoded using non-reversible encoding as
+the decoding information is contained in metadata messages or by schema
+referenced via `dataschema` attribute.
+- Payload of OPC UA PubSub JSON messages MUST NOT contain Network Message Header
+and Data Set Header as that information is mapped into CloudEvents attributes.
+- OPC UA PubSub JSON messages MUST contain exactly one dataset message.
 
 ## OPC UA Descriptor Profile
 
-This profile defines Descriptor fields for OPC UA Part 14 Publisher,
-DataSetWriter, DataSet and ConfigurationVersion metadata. A Processing
-Descriptor is OPTIONAL. The native envelope and event can also carry inputs.
+The Descriptor Reference extension's `describedby` attribute can point to
+a Descriptor containing OPC UA stream metadata. When used for this purpose,
+`describedby` MUST identify a fixed Descriptor version. The OPTIONAL `opcua`
+property is an inline JSON object and MUST NOT contain `url`. Its members
+are OPTIONAL except as specified by the [WoT mapping](#wot-mapping).
 
-### Descriptor property
-
-A message stream here is a configured flow from one Publisher and
-DataSetWriter with a defined payload contract. A broker topic or a
-CloudEvents `source` can carry several such streams.
-
-Publishers MUST derive shared values from the native writer and metadata
-configuration for the emitted message. When the rules Producers and
-Consumers use for the event stream call for a Descriptor to supply writer
-metadata, Publishers SHOULD store stream-constant values in the `opcua`
-property. The property is a single JSON object that contains those values
-inline and MUST omit `url`. When `opcua` supplies shared inputs, the
-Descriptor URL MUST identify a fixed version so that replay selects the
-same inputs.
-
-If `opcua` is absent, the Descriptor supplies no writer metadata.
-If present, its value MUST conform to the rules below.
-
-### Shared Stream Metadata in a Descriptor
-
-Each member in the following table is OPTIONAL in `opcua`. The binding
-determines which values the event needs. JSON null is not a valid value for
-any of the listed members.
-
-| Member of `opcua` | JSON representation | Meaning and conditions |
+| Member of `opcua` | JSON representation | Meaning |
 | --- | --- | --- |
-| `opcuapublisherid` | String | The stream's typed native PublisherId, under the rules in [Publisher and Writer Metadata](#publisher-and-writer-metadata). |
-| `opcuadatasetwriterid` | Integer, `1` to `65535` | The stream's native DataSetWriterId, when used. |
-| `opcuadatasetwritername` | Non-empty String | The stream's exact configured DataSetWriterName, when used. |
+| `opcuapublisherid` | String | The native [PublisherId][UA PublisherId], encoded as specified below. |
+| `opcuadatasetwriterid` | Integer, `1` to `65535` | The native DataSetWriterId. |
+| `opcuadatasetwritername` | Non-empty String | The configured DataSetWriterName. |
 | `opcuadatasetname` | Non-empty String | The `Name` of the applicable DataSet metadata. |
-| `opcuametadatamajorversion` | Integer, `0` to `4294967295` | The native MajorVersion, when `dataschema` is absent. |
-| `opcuametadataminorversion` | Integer, `0` to `4294967295` | The native MinorVersion, when `dataschema` is absent. |
+| `opcuametadatamajorversion` | Integer, `0` to `4294967295` | The native MajorVersion. |
+| `opcuametadataminorversion` | Integer, `0` to `4294967295` | The native MinorVersion. |
 
-Ranges are inclusive. Publisher and writer fields MUST follow [Publisher
-and Writer Metadata](#publisher-and-writer-metadata).
+`opcuapublisherid` MUST use `<BuiltInType>:<value>` with the native
+PublisherId type: `Byte`, `UInt16`, `UInt32`, `UInt64`, or `String`.
+For an unsigned type, `<value>` is a nonzero decimal integer in that type's
+range, without a sign or leading zeros. For `String`, `<value>` is the
+unpadded base64url encoding of the non-empty PublisherId's UTF-8 bytes.
 
-#### Metadata versions
-
-The Publisher MUST represent each Descriptor metadata-version field as a
-JSON integer in the full `VersionTime` (`UInt32`) range.
-
-Metadata-version values retain their native [ConfigurationVersion][UA
-ConfigurationVersion] meaning. The Publisher MUST apply Part 14's
-MajorVersion and MinorVersion update rules independently of Descriptor
-versioning.
-
-When `dataschema` is present, Producers MUST NOT include metadata-version
-values in CloudEvents context attributes or the `opcua` property. Native
-fields retained in `data` are unaffected.
-
-#### DataSet name
-
-`opcuadatasetname` belongs only in Descriptor metadata. It MUST equal
-`DataSetMetaDataType.Name` from the applicable
-[DataSet metadata][UA DataSet Metadata] or its approved configuration.
-It is descriptive and can recur across writers. It does not replace a
-REQUIRED native identifier.
-
-### Using shared inputs
-
-For the listed values, an applicable Descriptor satisfies this extension's
-presence requirements for the corresponding field, including those of the
-combined WoT mapping. A Producer MAY omit the corresponding event attribute.
-
-The [identity consistency rules](#publisher-and-writer-metadata) apply
-across the Descriptor and native envelope. If an event attribute and the
-Descriptor both supply a metadata version, their typed values MUST agree.
-
-`describedby` identifies the Processing Descriptor that supplies native
-metadata for an event. No Descriptor metadata is available if `describedby`
-is invalid or the referenced Descriptor is unavailable or invalid. The
-native payload can still be interpreted if the envelope and explicit event
-attributes supply all the metadata it needs. This is independent of WoT
-correlation.
-
-The Descriptor Publisher MUST NOT change these values in a Descriptor Version
-after any Producer is configured with its URL. A change requires a new
-Descriptor Version and reconfigured Producers. The OPC UA identifiers
-determine the writer identity. The Descriptor version identifies the
-shared inputs. The Producer MUST apply
-the WoT profile's `type` revision rules when the WoT payload contract changes.
-
-Values that vary by occurrence remain in each event. In particular,
-the Producer MUST supply `opcuamessagetype`, `opcuasequence`, `opcuastatus`,
-`id`, and `time` on the event when their respective rules require them.
-Tracing, recording time, and CloudEvents `sequence` values also come from
-the event itself. Core attributes retain their CloudEvents placement and
-meaning.
-
-An OPC UA-only event can omit `describedby`. In that case the Producer
-MUST supply all REQUIRED OPC UA values through the other applicable locations.
-Producers SHOULD use Descriptor metadata only when the intended Consumers
-support the agreed mapping.
-
-JSON integers in this profile preserve the full native ranges. An alternate
-serialization or generated schema MUST preserve those same values, or report
-an encoding error. For example, an Avro schema needs a type wide enough to
-preserve the full UInt32 range.
-
-The [OPC UA JSON Schema](opcua.schema.json) checks the structure of `opcua`
-when present. The representation, range, and event context rules above
-also apply.
+If both writer fields are present, they MUST identify the same DataSetWriter.
+A Descriptor can supply metadata versions in place of the corresponding event
+attributes. If both carry a metadata version, the values MUST agree.
+Metadata version fields MUST NOT appear in `opcua` when `dataschema` is used.
+The [JSON Schema for `opcua`](opcua.schema.json) describes the object.
 
 ## WoT mapping
 
-When a CloudEvent uses both this extension and the WoT profile, `describedby`
-is REQUIRED by the WoT profile's Description Selection rules. The same
-Descriptor supplies the WoT selection and any Descriptor-based OPC UA
-metadata. For data and event messages, the following mappings take
-precedence over the corresponding OPC UA-only mappings:
+For data and event messages that also use the Web of Things (WoT) profile,
+the WoT `type` and `subject` rules replace the OPC UA mappings above. The
+native `EventId` for an event message MUST remain in the payload. The
+Descriptor referenced by `describedby` MUST contain `opcuapublisherid` and
+at least one of `opcuadatasetwriterid` and `opcuadatasetwritername` in `opcua`,
+alongside the WoT selection.
 
-- The Producer MUST use the WoT `type` and `subject` mappings.
-  The Producer MUST keep the native `EventId` in the OPC UA event payload.
-  The Producer MUST convey the native message type under the
-  [`opcuamessagetype`](#opcuamessagetype) rules.
-- The Producer MUST supply the native PublisherId and at least one of
-  DataSetWriterId and DataSetWriterName. For each REQUIRED value not carried
-  in the native envelope, the Producer MUST supply it in the `opcua` property
-  of the Descriptor referenced by `describedby`, under
-  [Publisher and Writer Metadata](#publisher-and-writer-metadata).
-- The Producer MUST use [`opcuasequence`](#opcuasequence) for the native
-  `SequenceNumber`.
-  If the Producer also supplies CloudEvents `sequence`, it MUST satisfy
-  the [Sequence extension](sequence.md) independently. The Producer MUST
-  obtain that value independently of `opcuasequence`.
+Two REQUIRED CloudEvents `String` attributes carry native DataSetMessage
+header values:
 
-All other applicable OPC UA requirements remain in effect.
+| Attribute | Native value |
+| --- | --- |
+| `opcuamessagetype` | `MessageType`, such as `ua-keyframe`, `ua-deltaframe`, or `ua-event`. |
+| `opcuasequence` | `SequenceNumber` as an unsigned decimal string from `0` to `4294967295`, without leading zeros except for `0`. |
+
+`opcuasequence` replaces the native counter mapping to `sequence`. The
+CloudEvents [Sequence extension](sequence.md) is OPTIONAL for this mapping.
+If used, `sequence` expresses event order within `source` independently of
+the native counter. All other OPC UA mapping rules still apply.
 
 ## Examples
 
-The OPC UA-only examples use writer name `energy-consumption-asset` in
-`subject`.
-
 ### Metadata message
 
-Cloud applications use the metadata message to interpret the structure and
-meaning of DataSetMessages.
+The metadata message helps Cloud applications to understand the semantics and
+structure of dataset messages.
 
 ```text
 ------------------ PUBLISH -------------------
@@ -435,7 +208,7 @@ specversion: 1.0
 type: ua-metadata
 time: 2024-03-28T21:56:24Z
 id: 1234-1234-1234
-source: https://factory.example.com/aggregationserver/opcua/energy-consumption-asset
+source: urn:factory:aggregationserver:opcua
 datacontenttype: application/json; charset=utf-8
 subject: energy-consumption-asset
        .... further attributes ...
@@ -456,15 +229,16 @@ subject: energy-consumption-asset
 
 ### Telemetry message
 
-A `ua-deltaframe` carries values for OPC UA nodes that changed during a
-given interval. A `ua-keyframe` carries values for all monitored nodes.
-The metadata message lists those nodes and their types. The
-`opcuametadatamajorversion` and `opcuametadataminorversion` attributes
-identify the corresponding metadata message. Consumers can process delta
-frames on the hot path, the cold path, or both, and can use keyframes to
-update last-known-value tables.
+The telemetry or data messages contain values of all OPC UA nodes that had
+changed in a given period of time (`ua-deltaframe`) or contain values for all
+OPC UA nodes that were monitored (`ua-keyframe`).
+The complete list of monitored OPC UA nodes as well as the related type
+information are defined in the metadata message. The attributes
+`opcuametadatamajorversion` and `opcuametadataminorversion` are used to
+reference the correct metadata message. The `ua-deltaframe` messages will be
+used for hot and/or cold path processing and `ua-keyframe` messages can
+additional be used to update last-known-value tables.
 
-This example uses a writer-specific `source` for sequence ordering.
 
 ```text
 ------------------ PUBLISH -------------------
@@ -478,10 +252,10 @@ specversion: 1.0
 type: ua-deltaframe
 time: 2024-03-28T21:56:42Z
 id: 1235-1235-1235
-source: https://factory.example.com/aggregationserver/opcua/energy-consumption-asset
+source: urn:factory:aggregationserver:opcua
 datacontenttype: application/json; charset=utf-8
 subject: energy-consumption-asset
-sequence: 0000000007
+sequence: 7
 traceparent: 4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00000011
 recordedtime: 2024-03-28T21:56:43Z
 opcuametadatamajorversion: 672338910
@@ -500,8 +274,9 @@ opcuametadataminorversion: 672341762
 
 #### OPC UA PubSub JSON single dataset Message
 
-Mapping OPC UA PubSub header fields to CloudEvents attributes simplifies
-the payload and lets systems use the same attributes across protocols.
+Using CloudEvents and model the OPC UA PubSub header information as CloudEvent
+attributes enables integration into various system (independent from used
+protocols) and simplifies the payload structure.
 
 ```text
 {
@@ -531,13 +306,14 @@ the payload and lets systems use the same attributes across protocols.
 
 ### Event message
 
-The message carries one event. The Producer adds its identifier to
-`subject` so systems can route it without parsing the payload. Recipients
-include manufacturing execution systems (MES), supervisory control and
-data acquisition (SCADA) systems, alerting systems, and operator terminals
-(HMI clients). Routing can serve hot-path and cold-path processing. The
-`opcuametadatamajorversion` and `opcuametadataminorversion` attributes
-identify the corresponding metadata message.
+The event message will contain a single event and the identifier of this event is
+added to the `subject` to allow routing it into different systems without parsing
+the payload. Events are routed for example in systems like Manufacturing Execution
+Systems (MES), Supervisory Control and Data Acquisition systems (SCADA),
+Alerting Systems or Operation Technology Operator Terminals (HMI Clients) and
+also in hot and/or cold path processing. The attributes
+`opcuametadatamajorversion` and `opcuametadataminorversion` are used to
+reference the correct metadata message.
 
 ```text
 ------------------ PUBLISH -------------------
@@ -551,10 +327,10 @@ specversion: 1.0
 type: ua-event
 time: 2024-03-28T21:57:01Z
 id: 1236-1237-1238
-source: https://factory.example.com/aggregationserver/opcua/energy-consumption-asset
+source: urn:factory:aggregationserver:opcua
 datacontenttype: application/json; charset=utf-8
 subject: energy-consumption-asset/444321
-sequence: 0000000018
+sequence: 18
 traceparent: caffef3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00000011
 recordedtime: 2024-03-28T21:57:01Z
 opcuametadatamajorversion: 672338910
@@ -573,10 +349,13 @@ opcuametadataminorversion: 672341762
 
 ### Telemetry message with different Encoding
 
-CloudEvents carries the same OPC UA routing information when the payload
-uses a different encoding and an external schema. Here the payload uses
-Avro binary encoding, `dataschema` identifies its schema, and `source` is
-a customer-configured hierarchical path.
+One major benefit of CloudEvents for OPC UA is that it is possible to support
+other encoding and external schema, while keeping the same OPC UA information for
+routing.
+
+The example below uses Avro binary encoded payload, with the corresponding schema
+referenced by `dataschema`. The `source` will be defined by an customer defined
+hierarchical path.
 
 ```text
 ------------------ PUBLISH -------------------
@@ -594,7 +373,7 @@ source: bottling-company/amsterdam/FillingArea1/FillingLine9/Cell1/Conveyor
 datacontenttype: application/avro
 subject: energy-consumption-asset
 dataschema: http://example.com/schemas/energy-consumption-asset/v1.8
-sequence: 0000003141
+sequence: 3141
 traceparent: 22222f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00000011
 recordedtime: 2024-03-28T23:59:59Z
        .... further attributes ...
@@ -607,41 +386,17 @@ recordedtime: 2024-03-28T23:59:59Z
 -----------------------------------------------
 ```
 
-### HTTP keyframe
-
-This request uses CloudEvents binary mode. The Consumer already has the
-OPC UA metadata for this stream.
-
-```http
-POST /events HTTP/1.1
-Host: consumer.example
-Content-Type: application/json
-Content-Length: 16
-ce-specversion: 1.0
-ce-id: pump7-sample-1
-ce-source: urn:example:pump7
-ce-type: ua-keyframe
-ce-subject: pump7-process
-ce-time: 2026-10-29T12:00:00Z
-
-{"Pressure":4.5}
-```
-
 ### WoT and OPC UA telemetry message
 
-This binary-mode keyframe uses the WoT event type. Its Descriptor selects
-the pump's `processData` property and supplies publisher and writer metadata.
-The event carries `dataschema`, the native OPC UA message type, and the
-sequence. This example uses writer ID `17` within publisher `UInt16:12`.
+This binary-mode keyframe uses a WoT event type, carries the native message
+type and sequence counter as event attributes, and uses `dataschema` to
+identify the payload schema.
 
 ```text
------------------- PUBLISH -------------------
-
 Topic Name: opcua/json/DataSetMessage/pump
 Content Type: application/json
 
-------------- User Properties ----------------
-
+User Properties:
 specversion: 1.0
 id: ua-message-25460
 source: urn:example:actor:telemetry-service
@@ -652,18 +407,15 @@ describedby: https://registry.example/descriptorgroups/streams/descriptors/pump7
 dataschema: https://schemas.example/pump-process-data/versions/3
 opcuamessagetype: ua-keyframe
 opcuasequence: 4294967295
+traceparent: 4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00000011
+recordedtime: 2026-10-29T12:00:01Z
 
------------------- payload -------------------
-
-{
-  "Speed": 1500,
-  "Pressure": 4.5
-}
-
------------------------------------------------
+Payload:
+{"Speed":1500,"Pressure":4.5}
 ```
 
-The referenced Descriptor version contains these properties:
+The referenced Descriptor supplies the WoT affordance selection and the
+OPC UA Publisher and writer identities:
 
 ```json
 {
@@ -680,74 +432,4 @@ The referenced Descriptor version contains these properties:
 }
 ```
 
-The Consumer selects `/properties/processData` from the linked TD, uses
-`dataschema` to locate the payload schema, and reads the native identity
-from `opcua`. The event's `subject` is available for filtering.
-
-#### WoT telemetry with a retained NetworkMessage envelope
-
-This event retains the full Part 14 NetworkMessage envelope. Its PublisherId
-and DataSetWriterId satisfy the identity requirements. Part 14 JSON encodes
-the configured PublisherId `UInt16:12` as the string `"12"`.
-
-`describedby` selects the Descriptor from the WoT profile's pump telemetry
-example for the Thing and affordance. `dataschema` identifies the envelope's
-schema. The event type uses revision `v2` because retaining the envelope
-changes the payload contract.
-
-```text
------------------- PUBLISH -------------------
-
-Topic Name: opcua/json/DataSetMessage/pump
-Content Type: application/json
-
-------------- User Properties ----------------
-
-specversion: 1.0
-id: ua-message-25461
-source: mqtt://site/line/cell/device/sensor
-type: com.example.models.tm.pump.properties.processData.v2
-describedby: https://devices.example/pump7/descriptors/process-data.json
-time: 2026-10-29T12:00:01Z
-dataschema: https://schemas.example/pump-process-data-envelope/versions/1
-opcuasequence: 0
-
------------------- payload -------------------
-
-{
-  "MessageId": "ua-message-25461",
-  "MessageType": "ua-data",
-  "PublisherId": "12",
-  "Messages": [
-    {
-      "DataSetWriterId": 17,
-      "MessageType": "ua-keyframe",
-      "SequenceNumber": 0,
-      "Timestamp": "2026-10-29T12:00:01Z",
-      "Payload": {
-        "Speed": 1500,
-        "Pressure": 4.5
-      }
-    }
-  ]
-}
-
------------------------------------------------
-```
-
-The rollover from `4294967295` to `0` is carried in `opcuasequence`. The
-retained DataSetMessage header supplies the native `MessageType`.
-
-## Descriptor Retrieval Security
-
-Writer metadata does not establish trust in the Descriptor, authenticate
-the Publisher, or authorize access to the TD.
-
-[UA DataSetWriterName]: https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table185
-[UA NetworkMessage]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/7.2.5.3
-[UA DataSetWriterId]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.4.1
 [UA PublisherId]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.7.1
-[UA SequenceNumber]: https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.3
-[UA DataSet Metadata]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.3.2.3
-[UA VersionTime]: https://reference.opcfoundation.org/specs/OPC-10000-4/v1.05.07/7.43
-[UA ConfigurationVersion]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.3.2.6
