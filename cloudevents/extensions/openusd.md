@@ -33,10 +33,10 @@ when the event uses this extension and meets the stated conditions.
 
 ### describedby
 
-The Descriptor extension's `describedby` attribute is REQUIRED to associate
-an event with an OpenUSD asset through this extension. It identifies the
-Descriptor that supplies the asset references. Core attributes retain their
-CloudEvents meanings.
+The Descriptor Reference extension's `describedby` attribute is REQUIRED to
+associate an event with an OpenUSD asset through this extension. It
+identifies the Descriptor that supplies the asset references. Core
+attributes retain their CloudEvents meanings.
 
 ## Asset selection
 
@@ -97,8 +97,9 @@ mappings apply. Fields with neither kind of match stay unmapped.
 Mapping an OpenUSD prim to a WoT affordance is outside the scope of this
 extension. OpenUSD defines how asset dependencies are resolved.
 
-The [OpenUSD JSON Schema](openusd.schema.json) validates the `usdasset`
-property when present.
+The [OpenUSD JSON Schema](openusd.schema.json) validates the shape of the
+`usdasset` property when present. It does not check that distinct mappings
+use distinct `field` pointers or that prim paths resolve in the stage.
 
 ## Examples
 
