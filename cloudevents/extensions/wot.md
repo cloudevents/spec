@@ -169,15 +169,6 @@ Core [`dataschema`](../spec.md#dataschema) and
 media type of `data`. The rules for the event stream or the protocol
 binding determine whether an external payload schema is REQUIRED.
 
-A Consumer can use `dataschema` for payload validation when present, or the
-Descriptor's `schema.url` when `dataschema` is absent and `schema` is
-present. The Consumer can check Descriptor selectors independently of the
-schema source.
-
-Producers and Descriptor publishers SHOULD supply one schema source or
-identify the same schema in both. Producers SHOULD omit `dataschema`
-when the Descriptor supplies the schema.
-
 The schema supplied for payload validation MUST describe the actual
 payload, including its encoding and envelope. For example, a TD URL belongs
 in `dataschema` only when it identifies the schema for `data` itself. The
@@ -197,6 +188,7 @@ This event reports a reading from the `processData` property of Pump 7:
   "type": "com.example.models.tm.pump.properties.processData.v1",
   "subject": "pump7",
   "describedby": "https://devices.example/pump7/descriptors/process-data.json",
+  "dataschema": "https://schemas.example/pump-process-data/versions/3",
   "datacontenttype": "application/json",
   "data": {
     "Speed": 1500,
@@ -207,8 +199,7 @@ This event reports a reading from the `processData` property of Pump 7:
 
 An HTTP `GET` of `describedby` returns the following Descriptor. A Consumer
 can retrieve the only TD at `url` and use `affordanceselector` to identify
-the property in it. The `schema` property links to the schema for the object
-in `data`.
+the property in it.
 
 ```json
 {
@@ -217,9 +208,6 @@ in `data`.
       "url": "https://devices.example/pump7/td.json",
       "affordanceselector": "/properties/processData"
     }
-  },
-  "schema": {
-    "url": "https://schemas.example/pump-process-data/versions/3"
   }
 }
 ```
@@ -228,9 +216,10 @@ in `data`.
 
 To report the pump's aggregate state, the Producer uses
 `com.example.models.tm.pump.v1` as `type` and points `describedby` to a
-Descriptor whose TD object omits `affordanceselector`. The `schema` property
-links to the schema for the aggregate object, including both `processData`
-and `running`.
+Descriptor whose TD object omits `affordanceselector`. The event's
+`dataschema` is `https://schemas.example/pump-state/versions/3`, which
+identifies the schema for the aggregate object containing both
+`processData` and `running`.
 
 ```json
 {
@@ -238,9 +227,6 @@ and `running`.
     "pump7": {
       "url": "https://devices.example/pump7/td.json"
     }
-  },
-  "schema": {
-    "url": "https://schemas.example/pump-state/versions/3"
   }
 }
 ```
