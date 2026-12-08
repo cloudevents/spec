@@ -233,9 +233,9 @@ identifies the schema for the aggregate object containing both
 
 ## Relationship to Other Extensions
 
-An event that also uses the [OPC UA extension](opcua.md) MUST follow
-its combined WoT mapping for native message types, sequence counters, and
-writer identities.
+An OPC UA data or event message that also uses this profile MUST follow
+the combined WoT mapping in the [OPC UA extension](opcua.md) for native
+message types, sequence counters, and writer identities.
 
 [TD]: https://www.w3.org/TR/wot-thing-description11/
 [TM]: https://www.w3.org/TR/wot-thing-description11/#thing-model
