@@ -270,13 +270,15 @@ percent-encoded MUST be accepted, but encoded byte sequences which are invalid
 in UTF-8 MUST be rejected. (For example, "%C0%A0" is an overlong encoding of
 U+0020, and MUST be rejected.)
 
-Example: a header value of `Euro &#x20AC; &#x1F600;` SHOULD be encoded as
+Example: a header value of "Euro &#x20AC; &#x1F600;" SHOULD be encoded as
 follows:
 
 - The characters, `E`, `u`, `r`, `o` do not require encoding
-- Space, the Euro symbol, and the grinning face emoji require encoding.
-  They are characters U+0020, U+20AC and U+1F600 respectively.
-- The encoded HTTP header value is therefore `Euro %E2%82%AC%F0%9F%98%80`
+- The spaces do not require encoding since they are neither leading nor
+  trailing.
+- The Euro symbol and the grinning face emoji require encoding.
+  They are characters U+20AC and U+1F600 respectively.
+- The encoded HTTP header value is therefore `Euro %E2%82%AC %F0%9F%98%80`
   where `%E2%82%AC` is the encoded form of the Euro symbol, and `%F0%9F%98%80`
   is the encoded form of the grinning face emoji.
 
