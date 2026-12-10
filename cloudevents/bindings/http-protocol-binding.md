@@ -275,7 +275,7 @@ follows:
 
 - The characters, `E`, `u`, `r`, `o` do not require encoding
 - The spaces do not require encoding since they are neither leading nor
-  trailing
+  trailing.
 - The Euro symbol and the grinning face emoji require encoding.
   They are characters U+20AC and U+1F600 respectively.
 - The encoded HTTP header value is therefore `Euro %E2%82%AC %F0%9F%98%80`
