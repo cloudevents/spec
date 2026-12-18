@@ -138,6 +138,62 @@ referenced via `dataschema` attribute.
 and Data Set Header as that information is mapped into CloudEvents attributes.
 - OPC UA PubSub JSON messages MUST contain exactly one dataset message.
 
+## OPC UA Descriptor Profile
+
+The Descriptor Reference extension's `describedby` attribute can point to
+a Descriptor containing OPC UA stream metadata. When used for this purpose,
+`describedby` MUST identify a fixed Descriptor version. The OPTIONAL `opcua`
+property is an inline JSON object. Its members are OPTIONAL except as
+specified by the [WoT mapping](#wot-mapping).
+
+| Member of `opcua` | JSON representation | Meaning |
+| --- | --- | --- |
+| `opcuapublisherid` | String | The native [PublisherId][UA PublisherId], encoded as specified below. |
+| `opcuadatasetwriterid` | Integer, `1` to `65535` | The native DataSetWriterId. |
+| `opcuadatasetwritername` | Non-empty String | The configured DataSetWriterName. |
+| `opcuadatasetname` | Non-empty String | The `Name` of the applicable DataSet metadata. |
+| `opcuametadatamajorversion` | Integer, `0` to `4294967295` | The native MajorVersion. |
+| `opcuametadataminorversion` | Integer, `0` to `4294967295` | The native MinorVersion. |
+
+`opcuapublisherid` MUST use `<BuiltInType>:<value>` with the native
+PublisherId type: `Byte`, `UInt16`, `UInt32`, `UInt64`, or `String`.
+For an unsigned type, `<value>` is a nonzero decimal integer in that type's
+range, without a sign or leading zeros. For `String`, `<value>` is the
+unpadded base64url encoding of the non-empty PublisherId's UTF-8 bytes.
+
+If both writer fields are present, they MUST identify the same DataSetWriter.
+A Descriptor can supply metadata versions in place of the corresponding event
+attributes. If both carry a metadata version, the values MUST agree.
+When `dataschema` is present, metadata versions can still appear in `opcua`
+but MUST NOT appear as event attributes.
+
+The [JSON Schema for `opcua`](opcua.schema.json) validates the shape of the
+object when present. It does not check the PublisherId's native range or
+decoded string, whether the writer fields identify the same DataSetWriter,
+or whether the CloudEvent satisfies the combined mapping.
+
+## WoT mapping
+
+For data and event messages that also use the Web of Things (WoT) profile,
+the WoT `type` and `subject` rules replace the OPC UA mappings above. The
+native `EventId` for an event message MUST remain in the payload. The
+Descriptor referenced by `describedby` MUST contain `opcuapublisherid` and
+at least one of `opcuadatasetwriterid` and `opcuadatasetwritername` in `opcua`,
+alongside the WoT selection.
+
+Two REQUIRED CloudEvents `String` attributes carry native DataSetMessage
+header values:
+
+| Attribute | Native value |
+| --- | --- |
+| `opcuamessagetype` | `MessageType`, such as `ua-keyframe`, `ua-deltaframe`, or `ua-event`. |
+| `opcuasequence` | `SequenceNumber` as an unsigned decimal string from `0` to `4294967295`, without leading zeros except for `0`. |
+
+`opcuasequence` replaces the native counter mapping to `sequence`. The
+CloudEvents [Sequence extension](sequence.md) is OPTIONAL for this mapping.
+If used, `sequence` expresses event order within `source` independently of
+the native counter. All other OPC UA mapping rules still apply.
+
 ## Examples
 
 ### Metadata message
@@ -334,3 +390,51 @@ recordedtime: 2024-03-28T23:59:59Z
 
 -----------------------------------------------
 ```
+
+### WoT and OPC UA telemetry message
+
+This binary-mode keyframe uses a WoT event type, carries the native message
+type and sequence counter as event attributes, and uses `dataschema` to
+identify the payload schema.
+
+```text
+Topic Name: opcua/json/DataSetMessage/pump
+Content Type: application/json
+
+User Properties:
+specversion: 1.0
+id: ua-message-25460
+source: urn:example:actor:telemetry-service
+type: com.example.models.tm.pump.properties.processData.v1
+subject: pump7
+time: 2026-10-29T12:00:00Z
+describedby: https://registry.example/descriptorgroups/streams/descriptors/pump7-telemetry/versions/1
+dataschema: https://schemas.example/pump-process-data/versions/3
+opcuamessagetype: ua-keyframe
+opcuasequence: 4294967295
+traceparent: 4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00000011
+recordedtime: 2026-10-29T12:00:01Z
+
+Payload:
+{"Speed":1500,"Pressure":4.5}
+```
+
+The referenced Descriptor supplies the WoT affordance selection and the
+OPC UA Publisher and writer identities:
+
+```json
+{
+  "thingdescription": {
+    "pump7": {
+      "url": "https://devices.example/pump7/td.json",
+      "affordanceselector": "/properties/processData"
+    }
+  },
+  "opcua": {
+    "opcuapublisherid": "UInt16:12",
+    "opcuadatasetwriterid": 17
+  }
+}
+```
+
+[UA PublisherId]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.7.1
