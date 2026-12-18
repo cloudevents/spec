@@ -154,8 +154,8 @@ properties.
 It is STRONGLY RECOMMENDED that the producer keep the Descriptor
 properties and any linked representations needed to interpret the events
 unchanged for as long as consumers are expected to process or replay those
-events. It is also STRONGLY RECOMMENDED that the producer use a new
-Descriptor document and URI if those inputs change during that period.
+events. If those inputs change during that period, a new Descriptor document
+and URI are STRONGLY RECOMMENDED.
 
 This specification makes no statement with respect to security or access
 control related to the Descriptor document. How that is established or
