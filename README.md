@@ -54,6 +54,7 @@ and a graduated project on [Jan 25, 2024](https://github.com/cncf/toc/pull/996)
 | [CloudEvents Adapters](cloudevents/adapters/README.md)                | -                                                                               | [Not versioned](cloudevents/adapters/README.md)              |
 | [CloudEvents SDK Requirements](cloudevents/SDK.md)             | -                                                                               | [Not versioned](cloudevents/SDK.md)                   |
 | [Documented Extensions](cloudevents/extensions/README.md)  | -                                                                               | [Not versioned](cloudevents/extensions/README.md) |
+| [RDF Vocabulary](cloudevents/rdf/README.md) (non-normative) | -                                                                               | [Not versioned](cloudevents/rdf/README.md) |
 | [Proprietary Specifications](cloudevents/proprietary-specs.md) | -                                                                               | [Not versioned](cloudevents/proprietary-specs.md)     |
 
 The most recent release of the CloudEvents specifications can be found

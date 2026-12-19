@@ -1,0 +1,5 @@
+# The RDF vocabulary is generated from the specification; see cloudevents/rdf/README.md
+/cloudevents/rdf/ @pietercolpaert
+/tools/generate_rdf.py @pietercolpaert
+/tools/test_generate_rdf.py @pietercolpaert
+/tools/rdf/ @pietercolpaert
