@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CloudEvents OpenUSD Descriptor property",
+  "type": "object",
+  "properties": {
+    "usdasset": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/assetReference" }
+    }
+  },
+  "$defs": {
+    "primPath": {
+      "$comment": "Check ASCII identifier syntax and path separators without excluding Unicode prim names.",
+      "type": "string",
+      "pattern": "^(?:[A-Za-z0-9_/]|[^\\u0000-\\u007F\\s])+(?![\\s\\S])",
+      "not": { "pattern": "(^|/)[0-9]|//|/$" }
+    },
+    "assetReference": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://(?:[^/?#@\\s]*@)?(?:\\[[^\\]\\s/?#]+\\]|[^\\[\\]:@/?#\\s]+)(?::[0-9]*)?(?:[/?][^#\\s]*)?(?![\\s\\S])"
+        },
+        "primpath": {
+          "$ref": "#/$defs/primPath",
+          "pattern": "^/"
+        },
+        "fieldmode": { "const": "byname" },
+        "fieldmappings": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": ["field", "prim"],
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^/(?:[^~]|~[01])*(?![\\s\\S])"
+              },
+              "prim": {
+                "$ref": "#/$defs/primPath",
+                "pattern": "^[^/]"
+              }
+            }
+          }
+        }
+      },
+      "dependentRequired": {
+        "fieldmode": ["primpath"],
+        "fieldmappings": ["primpath"]
+      }
+    }
+  }
+}
