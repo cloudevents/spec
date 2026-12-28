@@ -1,11 +1,12 @@
 # OPC UA
 
-This extension defines the mapping of [OPC UA](https://reference.opcfoundation.org/Core/Part1/v105/docs/)
-[PubSub](https://reference.opcfoundation.org/Core/Part14/v105/docs/) dataset to
-CloudEvents to allow seamless routing of OPC UA dataset messages via different
-protocols, it therefore provides a recommendation to map known REQUIRED and
-OPTIONAL attributes using other extensions as well as defines its own extension
-attributes.
+This extension maps [OPC UA](https://reference.opcfoundation.org/Core/Part1/v105/docs/)
+[PubSub](https://reference.opcfoundation.org/Core/Part14/v105/docs/) data,
+event and metadata messages to CloudEvents.
+
+For JSON-Minimal action requests and responses, only the
+[`opcuastatus`](#opcuastatus) rules in this extension apply. Actions do not
+require a DataSetMessage.
 
 ## Notational Conventions
 
@@ -120,15 +121,26 @@ field `MetaDataVersion`.
 
 ### opcuastatus
 
-- Type: `Integer`
-- Description: Defines the overall status of the data set message, maps to
-[Data Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164) field `Status`.
+- Type: `String`
+- Description: The overall [StatusCode][UA StatusCode] from the `Status`
+  field of the [DataSetMessage][UA DataSetMessage] or
+  [ActionResponse][UA ActionResponse]. A CloudEvents `Integer` cannot
+  represent a StatusCode with _Bad_ severity.
 - Constraints
-  - OPTIONAL
-  - REQUIRED if status is not _Good_
-  - MAY be omitted if status is _Good_
+  - The value MUST encode the full `UInt32` StatusCode, including the
+    severity and `InfoBits`, as an unsigned decimal string from `0` to
+    `4294967295`. It MUST contain only ASCII digits, without a sign,
+    whitespace or leading zeros. Zero MUST be encoded as `0`.
+  - For data and event messages, `opcuastatus` is REQUIRED for every nonzero
+    `DataSetMessage.Status`, even when the severity is _Good_. If the status
+    is zero, the attribute MAY be omitted. Its absence means zero.
+  - A JSON-Minimal action response MUST carry `opcuastatus` with the value
+    of `ActionResponse.Status`, even when that value is zero.
+  - A JSON-Minimal action request MUST NOT carry `opcuastatus`.
 
 ## General Constraints
+
+The following constraints apply to the DataSet mapping:
 
 - OPC UA messages MUST use `binary-mode` of CloudEvents.
 - OPC UA PubSub JSON messages MUST be encoded using non-reversible encoding as
@@ -401,7 +413,8 @@ recordedtime: 2024-03-28T23:59:59Z
 
 This binary-mode keyframe uses a WoT event type, carries the native message
 type and sequence counter as event attributes, and uses `dataschema` to
-identify the payload schema.
+identify the payload schema. The overall DataSetMessage status is
+_Uncertain_ (`0x40000000`).
 
 ```text
 Topic Name: opcua/json/DataSetMessage/pump
@@ -418,6 +431,7 @@ describedby: https://registry.example/descriptorgroups/streams/descriptors/pump7
 dataschema: https://schemas.example/pump-process-data/versions/3
 opcuamessagetype: ua-keyframe
 opcuasequence: 4294967295
+opcuastatus: 1073741824
 traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
 recordedtime: 2026-10-29T12:00:01Z
 
@@ -443,4 +457,17 @@ OPC UA Publisher and writer identities:
 }
 ```
 
+### JSON-Minimal action messages
+
+An `ActionRequest` omits `opcuastatus`. The following examples show only the
+CloudEvents attribute for the response in JSON notation:
+
+| `ActionResponse.Status` | CloudEvents attribute |
+| --- | --- |
+| _Good_ (`0x00000000`) | `"opcuastatus": "0"` |
+| _BadTimeout_ (`0x800A0000`) | `"opcuastatus": "2148139008"` |
+
+[UA StatusCode]: https://reference.opcfoundation.org/specs/OPC-10000-4/v1.05.07/7.38.1
+[UA DataSetMessage]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/7.2.5.4.1
+[UA ActionResponse]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/7.2.5.6.3
 [UA PublisherId]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.7.1
