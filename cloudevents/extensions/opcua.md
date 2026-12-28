@@ -75,8 +75,9 @@ field `Timestamp`.
 
 ## Mapping for other extensions
 
-The following well-known extensions attributes MUST be used for data messages and
-event messages (type one of `ua-keyframe`, `ua-deltaframe`, `ua-event`).
+For data and event messages (`ua-keyframe`, `ua-deltaframe`, `ua-event`),
+`sequence`, `traceparent` and `recordedtime` are REQUIRED unless otherwise
+specified by the [WoT mapping](#wot-mapping).
 
 ### sequence
 
@@ -209,8 +210,16 @@ header values:
 `opcuasequence` replaces the native counter mapping to `sequence`. The
 CloudEvents [Sequence extension](sequence.md) is OPTIONAL for this mapping.
 If used, `sequence` expresses event order within `source` independently of
-the native counter. All other OPC UA mapping rules still apply. Evaluate
-conditions on the native message type using `opcuamessagetype`, not `type`.
+the native counter.
+
+For JSON-Minimal data and event messages using this WoT mapping, `traceparent`
+and `recordedtime` are each OPTIONAL. When used, the
+[Distributed Tracing](distributed-tracing.md) and
+[Recorded Time](recordedtime.md) extensions retain their own requirements.
+In particular, `tracestate` MUST NOT be present without `traceparent`.
+
+All other OPC UA mapping rules still apply. Evaluate conditions on the native
+message type using `opcuamessagetype`, not `type`.
 
 ## Examples
 
@@ -411,10 +420,11 @@ recordedtime: 2024-03-28T23:59:59Z
 
 ### WoT and OPC UA telemetry message
 
-This binary-mode keyframe uses a WoT event type, carries the native message
-type and sequence counter as event attributes, and uses `dataschema` to
-identify the payload schema. The overall DataSetMessage status is
-_Uncertain_ (`0x40000000`).
+This binary-mode JSON-Minimal keyframe uses a WoT event type, carries the
+native message type and sequence counter as event attributes, and uses
+`dataschema` to identify the payload schema. The overall DataSetMessage
+status is _Uncertain_ (`0x40000000`). The example omits `traceparent` and
+`recordedtime`.
 
 ```text
 Topic Name: opcua/json/DataSetMessage/pump
@@ -432,8 +442,6 @@ dataschema: https://schemas.example/pump-process-data/versions/3
 opcuamessagetype: ua-keyframe
 opcuasequence: 4294967295
 opcuastatus: 1073741824
-traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
-recordedtime: 2026-10-29T12:00:01Z
 
 Payload:
 {"Speed":1500,"Pressure":4.5}
