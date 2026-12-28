@@ -1,11 +1,12 @@
 # OPC UA
 
-This extension defines the mapping of [OPC UA](https://reference.opcfoundation.org/Core/Part1/v105/docs/)
-[PubSub](https://reference.opcfoundation.org/Core/Part14/v105/docs/) dataset to
-CloudEvents to allow seamless routing of OPC UA dataset messages via different
-protocols, it therefore provides a recommendation to map known REQUIRED and
-OPTIONAL attributes using other extensions as well as defines its own extension
-attributes.
+This extension maps [OPC UA](https://reference.opcfoundation.org/Core/Part1/v105/docs/)
+[PubSub](https://reference.opcfoundation.org/Core/Part14/v105/docs/) data,
+event and metadata messages to CloudEvents.
+
+For JSON-Minimal action requests and responses, only the
+[`opcuastatus`](#opcuastatus) rules in this extension apply. Actions do not
+require a DataSetMessage.
 
 ## Notational Conventions
 
@@ -74,8 +75,9 @@ field `Timestamp`.
 
 ## Mapping for other extensions
 
-The following well-known extensions attributes MUST be used for data messages and
-event messages (type one of `ua-keyframe`, `ua-deltaframe`, `ua-event`).
+For data and event messages (`ua-keyframe`, `ua-deltaframe`, `ua-event`),
+`sequence`, `traceparent` and `recordedtime` are REQUIRED unless otherwise
+specified by the [WoT mapping](#wot-mapping).
 
 ### sequence
 
@@ -120,15 +122,26 @@ field `MetaDataVersion`.
 
 ### opcuastatus
 
-- Type: `Integer`
-- Description: Defines the overall status of the data set message, maps to
-[Data Set Message Header](https://reference.opcfoundation.org/Core/Part14/v105/docs/7.2.5.4#Table164) field `Status`.
+- Type: `String`
+- Description: The overall [StatusCode][UA StatusCode] from the `Status`
+  field of the [DataSetMessage][UA DataSetMessage] or
+  [ActionResponse][UA ActionResponse]. A CloudEvents `Integer` cannot
+  represent a StatusCode with _Bad_ severity.
 - Constraints
-  - OPTIONAL
-  - REQUIRED if status is not _Good_
-  - MAY be omitted if status is _Good_
+  - The value MUST encode the full `UInt32` StatusCode, including the
+    severity and `InfoBits`, as an unsigned decimal string from `0` to
+    `4294967295`. It MUST contain only ASCII digits, without a sign,
+    whitespace or leading zeros. Zero MUST be encoded as `0`.
+  - For data and event messages, `opcuastatus` is REQUIRED for every nonzero
+    `DataSetMessage.Status`, even when the severity is _Good_. If the status
+    is zero, the attribute MAY be omitted. Its absence means zero.
+  - A JSON-Minimal action response MUST carry `opcuastatus` with the value
+    of `ActionResponse.Status`, even when that value is zero.
+  - A JSON-Minimal action request MUST NOT carry `opcuastatus`.
 
 ## General Constraints
+
+The following constraints apply to the DataSet mapping:
 
 - OPC UA messages MUST use `binary-mode` of CloudEvents.
 - OPC UA PubSub JSON messages MUST be encoded using non-reversible encoding as
@@ -137,6 +150,76 @@ referenced via `dataschema` attribute.
 - Payload of OPC UA PubSub JSON messages MUST NOT contain Network Message Header
 and Data Set Header as that information is mapped into CloudEvents attributes.
 - OPC UA PubSub JSON messages MUST contain exactly one dataset message.
+
+## OPC UA Descriptor Profile
+
+The Descriptor Reference extension's `describedby` attribute can point to
+a Descriptor containing OPC UA stream metadata. When used for this purpose,
+`describedby` MUST identify a fixed Descriptor version. The OPTIONAL `opcua`
+property is an inline JSON object. Its members are OPTIONAL except as
+specified by the [WoT mapping](#wot-mapping).
+
+| Member of `opcua` | JSON representation | Meaning |
+| --- | --- | --- |
+| `opcuapublisherid` | String | The native [PublisherId][UA PublisherId], encoded as specified below. |
+| `opcuadatasetwriterid` | Integer, `1` to `65535` | The native DataSetWriterId. |
+| `opcuadatasetwritername` | Non-empty String | The configured DataSetWriterName. |
+| `opcuadatasetname` | Non-empty String | The `Name` of the applicable DataSet metadata. |
+| `opcuametadatamajorversion` | Integer, `0` to `4294967295` | The native MajorVersion. |
+| `opcuametadataminorversion` | Integer, `0` to `4294967295` | The native MinorVersion. |
+
+`opcuapublisherid` MUST use `<BuiltInType>:<value>` with the native
+PublisherId type: `Byte`, `UInt16`, `UInt32`, `UInt64`, or `String`.
+For an unsigned type, `<value>` is a nonzero decimal integer in that type's
+range, without a sign or leading zeros. For `String`, `<value>` is the
+unpadded base64url encoding of the non-empty PublisherId's UTF-8 bytes.
+
+If both writer fields are present, they MUST identify the same DataSetWriter.
+A Descriptor can supply metadata versions in place of the corresponding event
+attributes. If both carry the same metadata version field, the values MUST
+agree. If a metadata version in `opcua` exceeds the CloudEvents `Integer`
+maximum of `2147483647`, the corresponding event attribute MUST be omitted.
+For example, if `opcua` gives `opcuametadatamajorversion` as `2147483648`,
+the event omits that attribute. The same applies to `opcuametadataminorversion`.
+When `dataschema` is present, metadata versions can still appear in `opcua`
+but MUST NOT appear as event attributes.
+
+The [JSON Schema for `opcua`](opcua.schema.json) validates the shape of the
+object when present. It does not check the PublisherId's native range or
+decoded string, whether the writer fields identify the same DataSetWriter,
+or whether the CloudEvent satisfies the combined mapping.
+
+## WoT mapping
+
+For data and event messages that also use the Web of Things (WoT) profile,
+the WoT `type` and `subject` rules replace the OPC UA mappings above. The
+native `EventId` for an event message MUST remain in the payload. The
+Descriptor referenced by `describedby` MUST contain `opcuapublisherid` and
+at least one of `opcuadatasetwriterid` and `opcuadatasetwritername` in `opcua`,
+alongside the WoT selection. If `opcuadatasetwriterid` is absent, the writer
+name MUST be unique across all WriterGroups for that PublisherId.
+
+Two REQUIRED CloudEvents `String` attributes carry native DataSetMessage
+header values:
+
+| Attribute | Native value |
+| --- | --- |
+| `opcuamessagetype` | `MessageType`, such as `ua-keyframe`, `ua-deltaframe`, or `ua-event`. |
+| `opcuasequence` | `SequenceNumber` as an unsigned decimal string from `0` to `4294967295`, without leading zeros except for `0`. |
+
+`opcuasequence` replaces the native counter mapping to `sequence`. The
+CloudEvents [Sequence extension](sequence.md) is OPTIONAL for this mapping.
+If used, `sequence` expresses event order within `source` independently of
+the native counter.
+
+For JSON-Minimal data and event messages using this WoT mapping, `traceparent`
+and `recordedtime` are each OPTIONAL. When used, the
+[Distributed Tracing](distributed-tracing.md) and
+[Recorded Time](recordedtime.md) extensions retain their own requirements.
+In particular, `tracestate` MUST NOT be present without `traceparent`.
+
+All other OPC UA mapping rules still apply. Evaluate conditions on the native
+message type using `opcuamessagetype`, not `type`.
 
 ## Examples
 
@@ -334,3 +417,65 @@ recordedtime: 2024-03-28T23:59:59Z
 
 -----------------------------------------------
 ```
+
+### WoT and OPC UA telemetry message
+
+This binary-mode JSON-Minimal keyframe uses a WoT event type, carries the
+native message type and sequence counter as event attributes, and uses
+`dataschema` to identify the payload schema. The overall DataSetMessage
+status is _Uncertain_ (`0x40000000`). The example omits `traceparent` and
+`recordedtime`.
+
+```text
+Topic Name: opcua/json/DataSetMessage/pump
+Content Type: application/json
+
+User Properties:
+specversion: 1.0
+id: ua-message-25460
+source: urn:example:actor:telemetry-service
+type: com.example.models.tm.pump.properties.processData.v1
+subject: pump7
+time: 2026-10-29T12:00:00Z
+describedby: https://registry.example/descriptorgroups/streams/descriptors/pump7-telemetry/versions/1
+dataschema: https://schemas.example/pump-process-data/versions/3
+opcuamessagetype: ua-keyframe
+opcuasequence: 4294967295
+opcuastatus: 1073741824
+
+Payload:
+{"Speed":1500,"Pressure":4.5}
+```
+
+The referenced Descriptor supplies the WoT affordance selection and the
+OPC UA Publisher and writer identities:
+
+```json
+{
+  "thingdescription": {
+    "pump7": {
+      "url": "https://devices.example/pump7/td.json",
+      "affordanceselector": "/properties/processData"
+    }
+  },
+  "opcua": {
+    "opcuapublisherid": "UInt16:12",
+    "opcuadatasetwriterid": 17
+  }
+}
+```
+
+### JSON-Minimal action messages
+
+An `ActionRequest` omits `opcuastatus`. The following examples show only the
+CloudEvents attribute for the response in JSON notation:
+
+| `ActionResponse.Status` | CloudEvents attribute |
+| --- | --- |
+| _Good_ (`0x00000000`) | `"opcuastatus": "0"` |
+| _BadTimeout_ (`0x800A0000`) | `"opcuastatus": "2148139008"` |
+
+[UA StatusCode]: https://reference.opcfoundation.org/specs/OPC-10000-4/v1.05.07/7.38.1
+[UA DataSetMessage]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/7.2.5.4.1
+[UA ActionResponse]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/7.2.5.6.3
+[UA PublisherId]: https://reference.opcfoundation.org/specs/OPC-10000-14/v1.05.06/6.2.7.1
