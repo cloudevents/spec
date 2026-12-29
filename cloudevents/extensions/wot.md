@@ -1,9 +1,9 @@
 # Web of Things
 
 A Consumer can use a pump's [Web of Things][TD] (WoT) Thing Description
-(TD) to identify the source and context of an event. The Descriptor
-Reference extension's `describedby` attribute points to a Descriptor that
-links to a TD and can identify an interaction in it, called an *affordance*.
+(TD) to identify the source and context of an event. An event can identify
+a TD and an interaction in it, called an *affordance*, through a Descriptor
+or directly.
 
 The [pump telemetry example](#pump-telemetry-example) shows how a Descriptor
 selects the `processData` property of Pump 7.
@@ -21,15 +21,20 @@ when the event uses this profile and meets the stated conditions.
 
 ## Description Selection
 
-`describedby` is REQUIRED on events that use this profile. If the event
-stream rules specify a TD entry by name, the referenced Descriptor's
-`thingdescription` map MUST contain an entry with that name. Otherwise,
-the map MUST contain exactly one entry.
+An event MUST use exactly one of these forms of TD selection:
 
-A Consumer can retrieve the TD from the entry's `url` and use its
-[affordance selector](#affordanceselector), if present, to identify the
-affordance. The Publisher MUST make the selected TD available before
-events are published and SHOULD link to a specific TD version.
+- **Descriptor:** The Descriptor Reference extension's `describedby` resolves
+  to a Descriptor. If the event stream rules name a TD entry, the Descriptor's
+  `thingdescription` map MUST contain that entry. Otherwise, the map MUST
+  contain exactly one entry.
+- **Inline:** The event carries both `thingdescriptionurl` (`URI`) and
+  `affordanceselector` (`String`) as extension attributes. They follow the
+  same rules as a TD entry's `url` and [selector](#affordanceselector).
+
+Mixed forms, duplicate selection attributes, and incomplete pairs are
+invalid. For a given affordance event, either form MUST identify the same
+TD revision and affordance. The Publisher MUST make the selected TD revision
+available before events are published and SHOULD link to a specific version.
 
 ## WoT Descriptor properties
 
@@ -92,8 +97,8 @@ telemetry service as `source`.
 ### subject
 
 [`subject`](../spec.md#subject) is OPTIONAL and retains its Core meaning.
-For example, a Producer can supply `pump7` to support filtering. WoT
-retrieval and correlation use the Descriptor selected by `describedby`.
+For example, a Producer can supply `pump7` to support filtering. The
+`subject` does not select the TD or affordance.
 
 ### type
 
