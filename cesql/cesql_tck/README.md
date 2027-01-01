@@ -18,6 +18,9 @@ Each test definition includes:
 * `eventOverrides`: Overrides to the input event (OPTIONAL). This might be used when `event` is missing, in order to
   define only some specific values, while the other (REQUIRED) attributes can be any value.
 
+`name` and `expression` are always strings. Quote a value like `TRUE` or `0`, because many YAML parsers load it as a
+boolean or an integer.
+
 The `error` values could be any of the following:
 
 * `parse`: Error while parsing the expression

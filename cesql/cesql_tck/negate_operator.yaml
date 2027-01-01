@@ -1,7 +1,7 @@
 name: Negate operator
 tests:
   - name: Minus 10
-    expression: -10
+    expression: "-10"
     result: -10
   - name: Minus minus 10
     expression: --10

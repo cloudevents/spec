@@ -1,17 +1,17 @@
 name: Literals
 tests:
   - name: TRUE literal
-    expression: TRUE
+    expression: "TRUE"
     result: true
   - name: FALSE literal
-    expression: FALSE
+    expression: "FALSE"
     result: false
 
   - name: 0 literal
-    expression: 0
+    expression: "0"
     result: 0
   - name: 1 literal
-    expression: 1
+    expression: "1"
     result: 1
 
   - name: String literal single quoted
